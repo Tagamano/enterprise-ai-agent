@@ -3,6 +3,7 @@ const form = select("form");
 const question = select("#question");
 const answer = select("#answer");
 const error = select("#error");
+const source = select("#source");
 const send = select("#send");
 const historyList = select("ol");
 
@@ -36,6 +37,20 @@ function beginRecord() {
     state.className = data?.status === "success" ? "success" : "failure";
     if (data?.model && Number.isFinite(data.elapsed_ms)) {
       details.textContent = data.model + " · " + data.elapsed_ms + " ms";
+      data.steps.forEach((step, index) => {
+        const row = document.createElement("div");
+        row.className = "step";
+        const label = document.createElement("span");
+        const kind = step.type === "model" ? "模型" : "工具";
+        label.textContent = (index + 1) + ". " + kind + " · " + step.name;
+        const outcome = document.createElement("span");
+        const success = step.status === "success";
+        outcome.className = success ? "success" : "failure";
+        const statusText = step.status === "rejected" ? "已拒絕" : success ? "成功" : "失敗";
+        outcome.textContent = statusText + " · " + step.elapsed_ms + " ms";
+        row.append(label, outcome);
+        item.append(row);
+      });
     }
   };
 }
@@ -45,6 +60,7 @@ form.onsubmit = async event => {
   if (send.disabled) return;
   const prompt = question.value.trim();
   error.hidden = true;
+  source.hidden = true;
   if (!prompt) {
     error.textContent = "請輸入問題，內容不可只有空白。";
     error.hidden = false;
@@ -73,6 +89,9 @@ form.onsubmit = async event => {
       return;
     }
     finish("成功", data);
+    source.hidden = !data.steps.some(step =>
+      step.type === "tool" && step.name === "search_knowledge" && step.status === "success"
+    );
     answer.textContent = data.answer;
   } catch {
     finish("未取得有效回應");

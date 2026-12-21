@@ -37,7 +37,8 @@ def test_home() -> None:
 def test_chat(post: Mock) -> None:
     answer = "<b>測試</b>\n第二行"
     post.return_value = httpx.Response(
-        200, json={"response": answer}, request=httpx.Request("POST", "http://ollama.test")
+        200, json={"message": {"role": "assistant", "content": answer}},
+        request=httpx.Request("POST", "http://ollama.test")
     )
     response = request("POST", "/api/chat", json={"question": " 磁碟滿了 "})
     assert response.status_code == 200
@@ -46,10 +47,13 @@ def test_chat(post: Mock) -> None:
     assert data["status"] == "success"
     assert data["elapsed_ms"] >= 0
     assert data["model"] == "test-model"
-    assert post.call_args.args == ("http://ollama.test/api/generate",)
-    assert post.call_args.kwargs["json"] == {
-        "model": data["model"], "prompt": "磁碟滿了", "stream": False
-    }
+    assert post.call_args.args == ("http://ollama.test/api/chat",)
+    payload = post.call_args.kwargs["json"]
+    assert payload["model"] == data["model"]
+    assert payload["stream"] is False
+    assert payload["messages"][-1] == {"role": "user", "content": "磁碟滿了"}
+    assert payload["tools"][0]["function"]["name"] == "search_knowledge"
+    assert [step["type"] for step in data["steps"]] == ["model"]
 
 
 @pytest.mark.parametrize("body", [
@@ -72,6 +76,83 @@ def test_failure(post: Mock, failure: Exception | httpx.Response, code: int, mes
     assert response.status_code == code
     data = response.json()
     assert message in data["error"]
+    assert data["steps"][-1]["status"] == "error"
     assert data["status"] == "error"
     assert data["model"] == "test-model"
     assert data["elapsed_ms"] >= 0
+
+
+def model_reply(*calls: dict, content: str = "") -> httpx.Response:
+    message = {"role": "assistant", "content": content, "tool_calls": list(calls)}
+    return httpx.Response(
+        200, json={"message": message}, request=httpx.Request("POST", "http://ollama.test")
+    )
+
+
+def search(query: str) -> dict:
+    return {"function": {"name": "search_knowledge", "arguments": {"query": query}}}
+
+
+def test_agent_round_trip(post: Mock) -> None:
+    first = model_reply(search("VPN"), search("印表機"))
+    post.side_effect = [first, model_reply(search("密碼")), model_reply(content="完成")]
+    response = request("POST", "/api/chat", json={"question": "查詢 SOP"})
+    assert response.status_code == 200
+    assert response.json()["answer"] == "完成"
+    steps = response.json()["steps"]
+    assert [s["type"] for s in steps] == ["model", "tool", "tool", "model", "tool", "model"]
+    assert all(s["status"] == "success" and s["elapsed_ms"] >= 0 for s in steps)
+    messages = post.call_args.kwargs["json"]["messages"]
+    assert messages[2] == first.json()["message"]
+    for index, keyword in [(3, "總部設定檔"), (4, "測試頁"), (6, "身分驗證")]:
+        assert messages[index]["role"] == "tool"
+        assert messages[index]["tool_name"] == "search_knowledge"
+        assert "模擬企業內部資料" in messages[index]["content"]
+        assert keyword in messages[index]["content"]
+
+
+@pytest.mark.parametrize("name, args", [
+    ("os.system", {"query": "VPN"}),
+    ([], {}),
+    ("search_knowledge", {}),
+    ("search_knowledge", {"query": "  "}),
+    ("search_knowledge", {"query": 123}),
+    ("search_knowledge", {"query": "x" * 201}),
+    ("search_knowledge", {"query": "VPN", "command": "anything"}),
+    ("search_knowledge", "VPN"),
+])
+def test_agent_rejection(post: Mock, name: object, args: object) -> None:
+    post.return_value = model_reply({"function": {"name": name, "arguments": args}})
+    response = request("POST", "/api/chat", json={"question": "test"})
+    assert response.status_code == 502
+    assert response.json()["steps"][-1]["status"] == "rejected"
+    post.assert_called_once()
+
+
+def test_model_limit(post: Mock) -> None:
+    post.return_value = model_reply(search("VPN"))
+    response = request("POST", "/api/chat", json={"question": "test"})
+    assert response.status_code == 502
+    assert "模型呼叫上限" in response.json()["error"]
+    assert post.call_count == 5
+    assert sum(s["type"] == "tool" for s in response.json()["steps"]) == 4
+
+
+def test_tool_limit(post: Mock) -> None:
+    post.return_value = model_reply(*[search("VPN")] * 6)
+    response = request("POST", "/api/chat", json={"question": "test"})
+    assert response.status_code == 502
+    assert "工具執行上限" in response.json()["error"]
+    assert sum(s["type"] == "tool" for s in response.json()["steps"]) == 5
+    post.assert_called_once()
+
+
+def test_final_answer_at_limit(post: Mock) -> None:
+    post.side_effect = [
+        model_reply(search("VPN"), search("印表機")),
+        *[model_reply(search("密碼")) for _ in range(3)],
+        model_reply(content="完成"),
+    ]
+    response = request("POST", "/api/chat", json={"question": "test"})
+    assert response.status_code == 200
+    assert len(response.json()["steps"]) == 10

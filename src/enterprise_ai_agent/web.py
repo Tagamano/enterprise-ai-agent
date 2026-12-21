@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import agent, tools
 from . import ollama_client as ollama
 
 app = FastAPI(title="企業 IT 維運助理")
@@ -26,12 +27,13 @@ def index() -> FileResponse:
 @app.post("/api/chat")
 def chat(request: ChatRequest) -> JSONResponse:
     model = ollama.model_name()
+    steps = []
     start = perf_counter()
     try:
-        answer = ollama.generate(request.question)
+        answer = agent.run(request.question, steps)
         code = 200
         result = {"status": "success", "answer": answer}
-    except ollama.OllamaError as exc:
+    except (ollama.OllamaError, tools.ToolError, agent.LimitError) as exc:
         code = 502
         if isinstance(exc, ollama.OllamaTimeout):
             code = 504
@@ -40,6 +42,7 @@ def chat(request: ChatRequest) -> JSONResponse:
         result = {"status": "error", "error": str(exc)}
 
     return JSONResponse(
-        {**result, "model": model, "elapsed_ms": round((perf_counter() - start) * 1000)},
+        {**result, "model": model, "steps": steps,
+         "elapsed_ms": round((perf_counter() - start) * 1000)},
         status_code=code,
     )

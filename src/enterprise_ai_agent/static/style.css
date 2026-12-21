@@ -94,6 +94,16 @@ time { float: right; font-variant-numeric: tabular-nums; }
 strong { font-size: 14px; color: #235bbe; }
 .success { color: #087254; }
 .failure { color: #ae342c; }
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  border-left: 2px solid #c6daf9;
+  padding-left: 9px;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
 footer { margin-top: auto; border-top: 1px solid #e3e9f2; text-align: center; padding-top: 16px; }
 @media (max-width: 800px) {
   .grid { grid-template-columns: minmax(0, 1fr); }

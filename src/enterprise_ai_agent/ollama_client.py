@@ -19,13 +19,13 @@ def model_name() -> str:
     return os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 
 
-def generate(prompt: str) -> str:
+def _post(endpoint: str, **payload: object) -> dict:
     url = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
     model = model_name()
     try:
         response = httpx.post(
-            f"{url}/api/generate",
-            json={"model": model, "prompt": prompt, "stream": False},
+            f"{url}/api/{endpoint}",
+            json={"model": model, "stream": False, **payload},
             timeout=httpx.Timeout(120, connect=5),
         )
         response.raise_for_status()
@@ -43,7 +43,26 @@ def generate(prompt: str) -> str:
     except ValueError as exc:
         raise OllamaError("Ollama 回應不是有效的 JSON。") from exc
 
-    answer = data.get("response") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or data.get("error"):
+        raise OllamaError("Ollama 未回傳有效的資料。")
+    return data
+
+
+def generate(prompt: str) -> str:
+    answer = _post("generate", prompt=prompt).get("response")
     if not isinstance(answer, str) or not answer.strip():
         raise OllamaError("Ollama 未回傳有效的回答。")
     return answer.strip()
+
+
+def chat(messages: list[dict], tools: list[dict]) -> dict:
+    message = _post("chat", messages=messages.copy(), tools=tools).get("message")
+    if not isinstance(message, dict) or message.get("role") != "assistant":
+        raise OllamaError("Ollama 未回傳有效的助理訊息。")
+    calls = message.get("tool_calls", [])
+    content = message.get("content", "")
+    if not isinstance(calls, list) or not isinstance(content, str):
+        raise OllamaError("Ollama 訊息格式異常。")
+    if not calls and not content.strip():
+        raise OllamaError("Ollama 未回傳回答或工具呼叫。")
+    return message

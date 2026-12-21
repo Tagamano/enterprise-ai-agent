@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import mcp_client
+from . import mcp_client, tickets
 
 
 class ToolError(Exception):
@@ -39,7 +39,7 @@ def search_knowledge(query: str) -> str:
 class Tool:
     description: str
     parameters: type[BaseModel]
-    handler: Callable[..., str]
+    handler: Callable[..., str | tickets.TicketDraft]
     protocol: str
     transport: str
 
@@ -51,7 +51,14 @@ REGISTRY = {
         mcp_client.search_knowledge,
         "MCP",
         "stdio",
-    )
+    ),
+    "create_ticket": Tool(
+        "使用者要求報修或開工單時提出草稿，須由本人在網頁確認。使用繁體中文填寫。",
+        tickets.TicketDraft,
+        tickets.create_ticket,
+        "local",
+        "SQLite",
+    ),
 }
 
 
@@ -66,7 +73,7 @@ def definitions() -> list[dict]:
     ]
 
 
-def execute(name: str, arguments: object) -> str:
+def execute(name: str, arguments: object) -> str | tickets.TicketDraft:
     tool = REGISTRY.get(name)
     if tool is None:
         raise Rejected("拒絕未註冊的工具。")

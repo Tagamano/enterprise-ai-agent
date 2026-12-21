@@ -22,6 +22,7 @@
         <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l-1 3 6-3h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11zM8 9h8m-8 4h5"/></svg><label for="question">輸入問題</label></h2>
         <textarea id="question" required maxlength="4000" placeholder="例如：Linux 伺服器的 CPU 使用率持續超過 90%，該從哪裡開始排查？"></textarea>
         <div class="examples">
+          <button type="button">請建立工單：辦公室印表機卡紙，類別硬體，優先程度中。</button>
           <button type="button">公司 VPN 連線 SOP 是什麼？</button>
           <button type="button">如何檢查磁碟空間？</button>
           <button type="button">DNS 解析失敗怎麼辦？</button>
@@ -35,6 +36,15 @@
         <div id="error" role="alert" hidden></div>
         <small id="source" hidden>本次查詢使用課程示範用的模擬企業內部資料。</small>
         <div id="answer" class="empty" role="status">送出問題後，回答會顯示在這裡。</div>
+        <small id="authority" hidden>本次對話未建立正式工單。工單狀態請以清單為準。</small>
+      </section>
+      <section id="tickets">
+        <h2>本機模擬工單</h2>
+        <small>AI 回答無法批准工單。請核對內容，只有按下「確認建立」才會建單。</small>
+        <div id="notice" role="status"></div>
+        <div id="drafts"></div>
+        <h3>最近建立的工單</h3>
+        <div id="recent"></div>
       </section>
     </div>
     <aside>

@@ -94,6 +94,21 @@ time { float: right; font-variant-numeric: tabular-nums; }
 strong { font-size: 14px; color: #235bbe; }
 .success { color: #087254; }
 .failure { color: #ae342c; }
+.pending { color: #905200; }
+#tickets { overflow-wrap: anywhere; }
+#tickets h3 { font-size: 16px; margin-bottom: 8px; }
+#tickets article { padding: 14px 0; border-top: 1px solid #e3e9f2; }
+#tickets p { white-space: pre-wrap; margin: 5px 0; }
+#drafts article {
+  margin-top: 14px;
+  padding: 16px;
+  background: #f4f8ff;
+  border: 1px solid #c6daf9;
+  border-radius: 10px;
+}
+#tickets .actions { justify-content: flex-start; }
+#tickets .confirm { background: #1957c5; color: white; }
+#tickets button { border-radius: 8px; padding: 8px 14px; }
 .step {
   display: flex;
   flex-wrap: wrap;

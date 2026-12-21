@@ -13,3 +13,10 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+data/
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*

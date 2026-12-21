@@ -7,11 +7,18 @@ authors = [
     { name = "Ryan Wu", email = "kid4.kci@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+]
 
 [project.scripts]
-enterprise-ai-agent = "enterprise_ai_agent:main"
+enterprise-ai-agent = "enterprise_ai_agent.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

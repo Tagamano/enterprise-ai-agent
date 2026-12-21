@@ -1,0 +1,21 @@
+# enterprise-ai-agent
+
+碩士班期末專案「可自我改進的企業 AI 智慧 IT 維運助理」。目標是協助使用者排查 IT 問題，並透過評估結果持續改善回答品質。
+
+## 目前架構
+
+- 使用 Python 3.11、uv、GitHub 與本機 Ollama，保留 src/enterprise_ai_agent/ 套件結構。
+- __main__.py 處理命令列輸入、輸出與結束碼。ollama_client.py 使用 httpx 呼叫 POST /api/generate，一次取得完整回答。
+- OLLAMA_URL 預設為 http://localhost:11434，OLLAMA_MODEL 預設為 qwen2.5:3b。從程序環境讀取設定。
+- 用 `uv sync` 建立環境，以 `uv run enterprise-ai-agent "如何檢查磁碟空間？"` 提問。省略問題時會提示輸入。
+
+## 後續規劃
+
+逐步加入 Agent Loop、兩個維運工具、自建 MCP Server 與 RAG。建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
+
+## 開發規範
+
+- 使用 uv add 管理執行依賴，開發依賴加上 --dev，同步維護 pyproject.toml 與 uv.lock。
+- 函式加上型別註記，分開處理命令列與 HTTP 邏輯。外部呼叫需設定逾時、驗證回應並提供可理解的錯誤訊息。
+- 修改後執行 `uv run pytest`。單元測試模擬 HTTP 回應，涵蓋成功與失敗情境，避免依賴本機模型。
+- 不提交 .env、憑證、虛擬環境或快取。未經使用者指示，不執行 git commit 或 git push。

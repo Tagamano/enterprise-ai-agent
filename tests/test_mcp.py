@@ -5,15 +5,15 @@ import pytest
 from enterprise_ai_agent import mcp_client, tools
 
 
-def test_stdio_search(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_stdio_search(index: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # The parent process must not perform the search itself.
     def forbidden(query: str) -> str:
         pytest.fail("local search bypassed MCP")
 
-    monkeypatch.setattr(tools, "search_knowledge", forbidden)
+    monkeypatch.setattr(tools.rag, "search", forbidden)
     result = tools.execute("search_knowledge", {"query": "印表機"})
-    assert "模擬企業內部資料" in result
-    assert "列印測試頁" in result
+    assert all(c.file == "printer.md" for c in result.sources)
+    assert any("列印測試頁" in c.text for c in result.sources)
 
 
 def test_server_rejects_blank_query() -> None:

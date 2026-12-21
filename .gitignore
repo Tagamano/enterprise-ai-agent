@@ -14,6 +14,9 @@ venv/
 .ruff_cache/
 .mypy_cache/
 data/
+chroma/
+chroma_db/
+*.chroma/
 *.sqlite3
 *.sqlite3-*
 *.sqlite

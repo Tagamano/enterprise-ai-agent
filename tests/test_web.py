@@ -1,11 +1,12 @@
 import asyncio
+from pathlib import Path
 from unittest.mock import Mock
 
 import httpx
 import pytest
 
 from enterprise_ai_agent.web import app
-from enterprise_ai_agent import mcp_client
+from enterprise_ai_agent import mcp_client, rag
 
 
 def request(method: str, path: str, **kwargs: object) -> httpx.Response:
@@ -20,7 +21,6 @@ def request(method: str, path: str, **kwargs: object) -> httpx.Response:
 @pytest.fixture
 def post(monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setenv("OLLAMA_MODEL", "test-model")
-    monkeypatch.setenv("OLLAMA_URL", "http://ollama.test")
     mock = Mock()
     monkeypatch.setattr(httpx, "post", mock)
     return mock
@@ -35,7 +35,8 @@ def test_home() -> None:
         assert request("GET", path).status_code == 200
 
 
-def test_chat(post: Mock) -> None:
+def test_chat(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OLLAMA_URL", "http://ollama.test")
     answer = "<b>測試</b>\n第二行"
     post.return_value = httpx.Response(
         200, json={"message": {"role": "assistant", "content": answer}},
@@ -94,13 +95,16 @@ def search(query: str) -> dict:
     return {"function": {"name": "search_knowledge", "arguments": {"query": query}}}
 
 
-def test_agent_round_trip(post: Mock) -> None:
+def test_agent_round_trip(index: Path, post: Mock) -> None:
     first = model_reply(search("VPN"), search("印表機"))
     post.side_effect = [first, model_reply(search("密碼")), model_reply(content="完成")]
     response = request("POST", "/api/chat", json={"question": "查詢 SOP"})
     assert response.status_code == 200
     assert response.json()["answer"] == "完成"
     steps = response.json()["steps"]
+    sources = response.json()["sources"]
+    assert {s["file"] for s in sources} == {"vpn.md", "printer.md", "password.md"}
+    assert sum(s.get("result_count", 0) for s in steps) == len(sources)
     assert [s["type"] for s in steps] == ["model", "tool", "tool", "model", "tool", "model"]
     assert all(s["status"] == "success" and s["elapsed_ms"] >= 0 for s in steps)
     for step in (steps[1], steps[2], steps[4]):
@@ -114,6 +118,27 @@ def test_agent_round_trip(post: Mock) -> None:
         assert messages[index]["tool_name"] == "search_knowledge"
         assert "模擬企業內部資料" in messages[index]["content"]
         assert keyword in messages[index]["content"]
+
+
+def test_policy_without_retrieval(post: Mock) -> None:
+    post.return_value = model_reply(content="每月補助五千元")
+    data = request("POST", "/api/chat", json={"question": "公司交通補助規定？"}).json()
+    assert data["sources"] == []
+    assert "沒有足夠" in data["answer"]
+    assert [step["type"] for step in data["steps"]] == ["model"]
+
+
+def test_no_sources_overrides_unsupported_claim(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def empty(query: str) -> rag.SearchResult:
+        return rag.SearchResult(sources=[], elapsed_ms=3)
+
+    monkeypatch.setattr(mcp_client, "_search", empty)
+    post.side_effect = [model_reply(search("補助")), model_reply(content="每月補助五千元")]
+    data = request("POST", "/api/chat", json={"question": "補助"}).json()
+    assert data["sources"] == []
+    assert data["steps"][1]["result_count"] == 0
+    assert "沒有足夠" in data["answer"]
+    assert "五千" not in data["answer"]
 
 
 @pytest.mark.parametrize("name, args", [
@@ -149,8 +174,8 @@ def test_mcp_unavailable(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def stub_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def reply(query: str) -> str:
-        return "測試執行上限"
+    async def reply(query: str) -> rag.SearchResult:
+        return rag.SearchResult(sources=rag.read_chunks(Path("knowledge"))[:1], elapsed_ms=1)
 
     monkeypatch.setattr(mcp_client, "_search", reply)
 

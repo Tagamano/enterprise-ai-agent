@@ -13,9 +13,11 @@
 
 ## 後續規劃
 
-後續加入 RAG，建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
+後續建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
 
 ## 開發規範
+
+- 更新 knowledge/ 文件或 OLLAMA_EMBED_MODEL 後以 `uv run build-index` 重建 ChromaDB。search_knowledge 只透過 MCP Server 執行 rag.py 的向量檢索。前端引用必須取自實際結果。測試使用暫存 CHROMA_PATH 與模擬嵌入端點，勿提交持久化索引。
 
 - create_ticket 僅提出本機工單草稿，Agent 必須停下等待人工操作。確認與取消僅由獨立 API 接受，核對瀏覽器工作階段與期限。SQLite 檔案不得提交，測試使用暫存資料庫。
 

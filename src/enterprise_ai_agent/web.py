@@ -94,5 +94,6 @@ def chat(body: ChatRequest, request: Request, response: Response) -> dict:
         result = {"status": "error", "error": str(exc)}
 
     response.status_code = code
-    return {**result, "model": model, "steps": steps,
+    sources = {c.id: c for step in steps for c in step.pop("sources", [])}
+    return {**result, "model": model, "steps": steps, "sources": list(sources.values()),
             "elapsed_ms": round((perf_counter() - start) * 1000)}

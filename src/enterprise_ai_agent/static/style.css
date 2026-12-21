@@ -95,6 +95,11 @@ strong { font-size: 14px; color: #235bbe; }
 .success { color: #087254; }
 .failure { color: #ae342c; }
 .pending { color: #905200; }
+#citations { border-top: 1px solid #e3e9f2; margin-top: 18px; overflow-wrap: anywhere; }
+#citations h3 { font-size: 16px; margin: 14px 0 8px; }
+#references article { background: #f4f8ff; border-left: 3px solid #5386df; padding: 12px 16px; margin: 10px 0; }
+#references h4 { font-size: 15px; margin: 4px 0; }
+#references p { font-size: 14px; margin: 0; }
 #tickets { overflow-wrap: anywhere; }
 #tickets h3 { font-size: 16px; margin-bottom: 8px; }
 #tickets article { padding: 14px 0; border-top: 1px solid #e3e9f2; }

@@ -54,6 +54,12 @@ function beginRecord() {
         outcome.textContent = statusText + " · " + step.elapsed_ms + " ms";
         row.append(label, outcome);
         item.append(row);
+        if (step.retrieval === "RAG") {
+          const detail = element("div", "RAG 向量檢索 · " + step.result_count
+            + " 個段落 · " + step.retrieval_ms + " ms");
+          detail.className = "step";
+          item.append(detail);
+        }
       });
     }
   };
@@ -65,6 +71,8 @@ form.onsubmit = async event => {
   const prompt = question.value.trim();
   error.hidden = true;
   source.hidden = true;
+  select("#citations").hidden = true;
+  select("#references").replaceChildren();
   select("#authority").hidden = true;
   if (!prompt) {
     error.textContent = "請輸入問題，內容不可只有空白。";
@@ -100,9 +108,15 @@ form.onsubmit = async event => {
       select("#drafts").prepend(ticketCard(data.pending));
       select("#tickets").scrollIntoView({block: "nearest"});
     }
-    source.hidden = !data.steps.some(step =>
-      step.type === "tool" && step.name === "search_knowledge" && step.status === "success"
-    );
+    source.hidden = !data.sources.length;
+    select("#citations").hidden = !data.sources.length;
+    for (const chunk of data.sources) {
+      const card = document.createElement("article");
+      const summary = chunk.text.length > 150 ? chunk.text.slice(0, 150) + "…" : chunk.text;
+      card.append(element("small", chunk.id + " · " + chunk.file),
+        element("h4", chunk.title + " ／ " + chunk.section), element("p", summary));
+      select("#references").append(card);
+    }
     answer.textContent = data.answer;
     select("#authority").hidden = false;
   } catch {

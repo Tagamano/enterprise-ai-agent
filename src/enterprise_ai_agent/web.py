@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import agent, tools
+from . import agent, mcp_client, tools
 from . import ollama_client as ollama
 
 app = FastAPI(title="企業 IT 維運助理")
@@ -33,9 +33,9 @@ def chat(request: ChatRequest) -> JSONResponse:
         answer = agent.run(request.question, steps)
         code = 200
         result = {"status": "success", "answer": answer}
-    except (ollama.OllamaError, tools.ToolError, agent.LimitError) as exc:
+    except (ollama.OllamaError, tools.ToolError, agent.LimitError, mcp_client.MCPFailure) as exc:
         code = 502
-        if isinstance(exc, ollama.OllamaTimeout):
+        if isinstance(exc, (ollama.OllamaTimeout, mcp_client.MCPTimeout)):
             code = 504
         elif isinstance(exc, ollama.OllamaUnavailable):
             code = 503

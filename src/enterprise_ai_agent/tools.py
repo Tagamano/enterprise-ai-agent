@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from . import mcp_client
+
 
 class ToolError(Exception):
     """Rejected or failed tool request."""
@@ -38,13 +40,17 @@ class Tool:
     description: str
     parameters: type[BaseModel]
     handler: Callable[..., str]
+    protocol: str
+    transport: str
 
 
 REGISTRY = {
     "search_knowledge": Tool(
         "唯讀查詢模擬企業內部 SOP，支援 VPN、印表機及密碼重設。",
         SearchArgs,
-        search_knowledge,
+        mcp_client.search_knowledge,
+        "MCP",
+        "stdio",
     )
 }
 
@@ -70,5 +76,7 @@ def execute(name: str, arguments: object) -> str:
         raise Rejected("拒絕無效的工具參數。") from exc
     try:
         return tool.handler(**params.model_dump())
+    except mcp_client.MCPFailure:
+        raise
     except Exception as exc:
         raise ToolError("工具執行失敗。") from exc

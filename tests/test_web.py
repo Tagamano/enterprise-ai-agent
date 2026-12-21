@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from enterprise_ai_agent.web import app
+from enterprise_ai_agent import mcp_client
 
 
 def request(method: str, path: str, **kwargs: object) -> httpx.Response:
@@ -102,6 +103,10 @@ def test_agent_round_trip(post: Mock) -> None:
     steps = response.json()["steps"]
     assert [s["type"] for s in steps] == ["model", "tool", "tool", "model", "tool", "model"]
     assert all(s["status"] == "success" and s["elapsed_ms"] >= 0 for s in steps)
+    for step in (steps[1], steps[2], steps[4]):
+        assert step["protocol"] == "MCP"
+        assert step["transport"] == "stdio"
+        assert step["name"] == "search_knowledge"
     messages = post.call_args.kwargs["json"]["messages"]
     assert messages[2] == first.json()["message"]
     for index, keyword in [(3, "總部設定檔"), (4, "測試頁"), (6, "身分驗證")]:
@@ -126,10 +131,31 @@ def test_agent_rejection(post: Mock, name: object, args: object) -> None:
     response = request("POST", "/api/chat", json={"question": "test"})
     assert response.status_code == 502
     assert response.json()["steps"][-1]["status"] == "rejected"
+    assert "protocol" not in response.json()["steps"][-1]
     post.assert_called_once()
 
 
-def test_model_limit(post: Mock) -> None:
+def test_mcp_unavailable(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mcp_client.SERVER, "args", ["-c", "raise SystemExit(1)"])
+    post.return_value = model_reply(search("VPN"))
+    response = request("POST", "/api/chat", json={"question": "VPN"})
+    assert response.status_code == 502
+    assert "MCP" in response.json()["error"]
+    step = response.json()["steps"][-1]
+    assert step["protocol"] == "MCP"
+    assert step["status"] == "error"
+    post.assert_called_once()
+
+
+@pytest.fixture
+def stub_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def reply(query: str) -> str:
+        return "測試執行上限"
+
+    monkeypatch.setattr(mcp_client, "_search", reply)
+
+
+def test_model_limit(post: Mock, stub_session: None) -> None:
     post.return_value = model_reply(search("VPN"))
     response = request("POST", "/api/chat", json={"question": "test"})
     assert response.status_code == 502
@@ -138,7 +164,7 @@ def test_model_limit(post: Mock) -> None:
     assert sum(s["type"] == "tool" for s in response.json()["steps"]) == 4
 
 
-def test_tool_limit(post: Mock) -> None:
+def test_tool_limit(post: Mock, stub_session: None) -> None:
     post.return_value = model_reply(*[search("VPN")] * 6)
     response = request("POST", "/api/chat", json={"question": "test"})
     assert response.status_code == 502
@@ -147,7 +173,7 @@ def test_tool_limit(post: Mock) -> None:
     post.assert_called_once()
 
 
-def test_final_answer_at_limit(post: Mock) -> None:
+def test_final_answer_at_limit(post: Mock, stub_session: None) -> None:
     post.side_effect = [
         model_reply(search("VPN"), search("印表機")),
         *[model_reply(search("密碼")) for _ in range(3)],

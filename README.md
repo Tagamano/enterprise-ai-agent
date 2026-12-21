@@ -22,7 +22,19 @@ uv run uvicorn enterprise_ai_agent.web:app --host 127.0.0.1 --port 8000
 
 唯一註冊的工具 `search_knowledge` 以 1 至 200 字的關鍵字查詢 VPN、印表機及密碼重設 SOP。這些都是課程示範用的模擬企業內部資料。工具結果會交回模型，由模型決定下一步。
 
-每次請求最多呼叫模型 5 次、執行工具 5 次。未註冊工具及不合規的參數會被拒絕，紀錄標示為 `rejected`。若工具失敗、遭拒或達上限仍無法完成，API 回傳 502 並保留已發生的步驟。
+每次請求最多呼叫模型 5 次、執行工具 5 次。未註冊工具及不合規的參數會被拒絕，紀錄標示為 `rejected`。工具失敗、遭拒或達上限仍無法完成時，API 回傳 502，逾時則回傳 504，並保留已發生的步驟。
+
+## MCP 工具通訊
+
+執行 `uv sync` 安裝官方 Python SDK。啟動網頁後不需另開 MCP 服務或網路連接埠。
+
+1. Agent 驗證工具名稱和參數後，`mcp_client.py` 使用目前的 Python 直譯器執行 `-m enterprise_ai_agent.mcp_server`。每次查詢啟動一個子程序。
+2. Client 透過標準輸入與輸出（stdio）交換 MCP JSON-RPC 訊息，建立 `ClientSession`、完成初始化，再用 `tools/call` 呼叫 `search_knowledge`。
+3. Server 使用既有的模擬 SOP 搜尋邏輯，將文字結果經 MCP 傳回 Agent。SDK 在離開工作階段時關閉管線並回收子程序。
+
+每次查詢的逾時設定為 20 秒。若連線或工具失敗，Agent 立即停止，不使用本機備援。網頁顯示 `MCP 工具 (stdio)` 與包含程序啟停的耗時。驗證遭拒的請求不會啟動子程序。
+
+執行 `uv run pytest tests/test_mcp.py -q` 可獨立驗證子程序通訊、工具錯誤與逾時關閉，不需啟動 Ollama。
 
 ## 設定與 CLI
 

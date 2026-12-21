@@ -41,7 +41,8 @@ function beginRecord() {
         const row = document.createElement("div");
         row.className = "step";
         const label = document.createElement("span");
-        const kind = step.type === "model" ? "模型" : "工具";
+        const kind = step.protocol === "MCP" ? "MCP 工具 (" + step.transport + ")"
+          : step.type === "model" ? "模型" : "工具";
         label.textContent = (index + 1) + ". " + kind + " · " + step.name;
         const outcome = document.createElement("span");
         const success = step.status === "success";

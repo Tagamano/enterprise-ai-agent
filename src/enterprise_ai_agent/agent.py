@@ -31,6 +31,9 @@ def record(steps: list[dict], kind: str, name: str) -> Iterator[None]:
         step["status"] = "rejected"
         raise
     finally:
+        if kind == "tool" and step["status"] != "rejected":
+            tool = tools.REGISTRY[name]
+            step.update(protocol=tool.protocol, transport=tool.transport)
         step["elapsed_ms"] = round((perf_counter() - start) * 1000, 2)
 
 

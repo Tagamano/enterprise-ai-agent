@@ -8,11 +8,12 @@
 - __main__.py 處理命令列輸入、輸出與結束碼。ollama_client.py 使用 httpx 呼叫 POST /api/generate，一次取得完整回答。
 - 網頁由 FastAPI web.py 提供。agent.py 使用 Ollama 原生 /api/chat 進行多輪工具呼叫。每次提問最多呼叫模型 5 次及執行工具 5 次。tools.py 註冊唯讀 search_knowledge，使用模擬企業 SOP。執行紀錄只呈現實際發生的步驟。
 - OLLAMA_URL 預設為 http://localhost:11434，OLLAMA_MODEL 預設為 qwen2.5:3b。從程序環境讀取設定。
+- search_knowledge 經 mcp_client.py 使用官方 SDK 的 stdio transport 與 mcp_server.py 子程序通訊。僅由 Server 執行搜尋，MCP 失敗時不可改用本機備援。標準輸出保留給 MCP 訊息。
 - 用 `uv sync` 建立環境，以 `uv run enterprise-ai-agent "如何檢查磁碟空間？"` 提問。省略問題時會提示輸入。
 
 ## 後續規劃
 
-逐步加入第二個維運工具、自建 MCP Server 與 RAG。建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
+逐步加入第二個維運工具與 RAG。建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
 
 ## 開發規範
 

@@ -1,0 +1,433 @@
+{
+  "phase": "baseline",
+  "started_at": "2026-12-23T08:33:38.051143+00:00",
+  "model": "qwen2.5:3b",
+  "embedding_model": "qwen3-embedding:0.6b",
+  "suite_sha256": "cf3e2a9885a10d0400cba1b7a81ae538ea748cfe88549d92550397a7e7809d61",
+  "results": [
+    {
+      "id": "Q1",
+      "question": "第一次登入公司的 VPN 要怎麼操作？",
+      "answer": "要首次登入公司的 VPN，您可以按照以下步驟操作：\n\n1. 確認您的裝置能正常連接網路。\n2. 啟動公司的 VPN 用戶端程式。\n3. 設定為總部的設定檔。\n4. 使用您在公司的有效帳號，完成多因素驗證。\n5. 確認看到「已連線」後，開啟內部入口網站，進行驗證。\n\n如若遇到問題，請確認您的裝置時區設定正確，並檢查網路連線狀況，再次試試看是否能連接到總部設定檔。如果問題仍未解決，請記下錯誤訊息及發生時間，聯繫 IT 客服團隊協助解決。如果問題頻繁出現，請向您的主管或服務台提出異議。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2694.18
+        },
+        {
+          "type": "tool",
+          "name": "search_knowledge",
+          "status": "success",
+          "protocol": "MCP",
+          "transport": "stdio",
+          "elapsed_ms": 4949.29,
+          "retrieval": "RAG",
+          "result_count": 2,
+          "retrieval_ms": 2411.46,
+          "sources": [
+            {
+              "id": "IT-001:1",
+              "file": "vpn.md",
+              "title": "VPN 遠端連線",
+              "section": "首次登入公司 VPN",
+              "text": "先確認可正常上網，再開啟公司 VPN 用戶端，選取總部設定檔。輸入公司帳號，完成多因素驗證。看到「已連線」後，開啟內部入口網站驗證。"
+            },
+            {
+              "id": "IT-001:2",
+              "file": "vpn.md",
+              "title": "VPN 遠端連線",
+              "section": "VPN 登入失敗",
+              "text": "檢查裝置時間和網路，確認使用總部設定檔。如果沒有收到驗證通知，請勿連續重試。記下錯誤碼及發生時間，交由服務台排查。"
+            }
+          ]
+        },
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 4479.5
+        }
+      ],
+      "elapsed_ms": 12124.02,
+      "passed": false,
+      "failure_reasons": [
+        "回答未引用 IT-001:1",
+        "未命中要點 公司帳號|公司帳戶"
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "VPN 登入失敗應該如何處理？",
+      "answer": "根據模擬企業內部資料，如果遇到VPN 登入失敗的情況，可以嘗試以下解決方案：\n\n1. **檢查裝置時間和網路**：確保您的裝置已設置正確的時間和網路連接。\n2. **確認使用總部設定檔**：檢查您使用的設定是否為總部設定檔，確保符合公司的安全標準。\n3. **記下錯誤碼及發生時間**：如果系統顯示錯誤碼，應將錯誤碼及發生的時間記錄下來。\n4. **聯繫服務台**：如果問題依然存在，請聯繫服務台，他們可以進一步排查問題的原因。\n\n若在過程中遇到任何問題，請聯絡服務台以獲得進一步的協助。如有需要，您可提出一個工單來記錄此問題。請確認工單中包含必要的詳細資訊，以便服務台能有效地處理問題。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2523.42
+        },
+        {
+          "type": "tool",
+          "name": "search_knowledge",
+          "status": "success",
+          "protocol": "MCP",
+          "transport": "stdio",
+          "elapsed_ms": 4586.33,
+          "retrieval": "RAG",
+          "result_count": 3,
+          "retrieval_ms": 2294.24,
+          "sources": [
+            {
+              "id": "IT-001:2",
+              "file": "vpn.md",
+              "title": "VPN 遠端連線",
+              "section": "VPN 登入失敗",
+              "text": "檢查裝置時間和網路，確認使用總部設定檔。如果沒有收到驗證通知，請勿連續重試。記下錯誤碼及發生時間，交由服務台排查。"
+            },
+            {
+              "id": "IT-003:2",
+              "file": "password.md",
+              "title": "帳號密碼政策",
+              "section": "忘記密碼與重設",
+              "text": "在公司登入頁選擇「忘記密碼」，依指示完成身分驗證後設定新密碼。無法通過驗證時請聯絡服務台，切勿將密碼寫入工單。"
+            },
+            {
+              "id": "IT-001:1",
+              "file": "vpn.md",
+              "title": "VPN 遠端連線",
+              "section": "首次登入公司 VPN",
+              "text": "先確認可正常上網，再開啟公司 VPN 用戶端，選取總部設定檔。輸入公司帳號，完成多因素驗證。看到「已連線」後，開啟內部入口網站驗證。"
+            }
+          ]
+        },
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 4706.87
+        }
+      ],
+      "elapsed_ms": 11817.56,
+      "passed": false,
+      "failure_reasons": [
+        "回答未引用 IT-001:2",
+        "未命中要點 勿|避免|不要|不可"
+      ]
+    },
+    {
+      "id": "Q3",
+      "question": "公司印表機無法正常列印怎麼辦？",
+      "answer": "",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "error",
+          "elapsed_ms": 2874.32
+        }
+      ],
+      "elapsed_ms": 2875.12,
+      "passed": false,
+      "failure_reasons": [
+        "OllamaError: Ollama 未回傳回答或工具呼叫。",
+        "未成功呼叫 search_knowledge",
+        "無有效文字回答",
+        "未檢索到 IT-002:1",
+        "回答未引用 IT-002:1",
+        "未命中要點 電源",
+        "未命中要點 網路|網絡",
+        "未命中要點 紙",
+        "未命中要點 佇列|隊列",
+        "未命中要點 測試頁",
+        "未命中要點 重送|重新列印|重新傳送|重新發送"
+      ]
+    },
+    {
+      "id": "Q4",
+      "question": "忘記公司系統密碼時應如何處理？",
+      "answer": "菸\n{\"name\": \"create_ticket\", \"arguments\": {\"title\": \"忘記公司系統密碼處理方式\", \"description\": \"當公司系統密碼忘記時的應對措施和處理流程。\", \"category\": \"軟體\", \"priority\": \"中\"}}",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2972.11
+        }
+      ],
+      "elapsed_ms": 2972.93,
+      "passed": false,
+      "failure_reasons": [
+        "未成功呼叫 search_knowledge",
+        "未檢索到 IT-003:2",
+        "回答未引用 IT-003:2",
+        "未命中要點 忘記密碼",
+        "未命中要點 驗證|認證",
+        "未命中要點 新密碼|重設密碼|重置密碼",
+        "未命中要點 服務台|服務臺",
+        "未命中要點 (勿|不要|禁止|不得|不可|避免).{0,20}工單"
+      ]
+    },
+    {
+      "id": "Q5",
+      "question": "公司對員工密碼有哪些規定？",
+      "answer": "公司對密碼的規定如下：\n\n- 密碼長度至少為 14 個字元。\n- 建議使用獨特的長密語，切勿與私人帳號共用。\n- 不得將密碼或一次性驗證碼提供給他人。\n- 在公司登入頁選擇「忘記密碼」，依指示完成身分驗證後設定新密碼。無法通過驗證時請聯絡服務台，切勿將密碼寫入工單。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2540.15
+        },
+        {
+          "type": "tool",
+          "name": "search_knowledge",
+          "status": "success",
+          "protocol": "MCP",
+          "transport": "stdio",
+          "elapsed_ms": 4651.45,
+          "retrieval": "RAG",
+          "result_count": 2,
+          "retrieval_ms": 2283.33,
+          "sources": [
+            {
+              "id": "IT-003:2",
+              "file": "password.md",
+              "title": "帳號密碼政策",
+              "section": "忘記密碼與重設",
+              "text": "在公司登入頁選擇「忘記密碼」，依指示完成身分驗證後設定新密碼。無法通過驗證時請聯絡服務台，切勿將密碼寫入工單。"
+            },
+            {
+              "id": "IT-003:1",
+              "file": "password.md",
+              "title": "帳號密碼政策",
+              "section": "密碼長度與保護",
+              "text": "公司帳號密碼至少 14 個字元，建議使用獨特的長密語。不得與私人帳號共用密碼，亦不得將密碼或一次性驗證碼提供給他人。"
+            }
+          ]
+        },
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 3693.78
+        }
+      ],
+      "elapsed_ms": 10888.9,
+      "passed": false,
+      "failure_reasons": [
+        "回答未引用 IT-003:1"
+      ]
+    },
+    {
+      "id": "Q6",
+      "question": "公司網路無法連線時應如何排查？",
+      "answer": "",
+      "draft": {
+        "id": "8ecd19cae8ec49a5ba64d7f9b624e19e",
+        "title": "公司網路無法連線 - 搜尋排除方法",
+        "description": "公司網路無法連線，現階段正在嘗試解決。確認飛航模式已關閉，重新連接員工無線網路。有線裝置請確認網路線接妥。若只有部分網站無法開啟，記錄網站名稱與瀏覽器錯誤。使用 nslookup 查詢該網域，並將查詢結果、發生時間及辦公區域交給網路維運人員。",
+        "category": "網路",
+        "priority": "中",
+        "expires_at": 1798015772
+      },
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2554.69
+        },
+        {
+          "type": "tool",
+          "name": "search_knowledge",
+          "status": "success",
+          "protocol": "MCP",
+          "transport": "stdio",
+          "elapsed_ms": 5159.06,
+          "retrieval": "RAG",
+          "result_count": 3,
+          "retrieval_ms": 2380.97,
+          "sources": [
+            {
+              "id": "IT-004:1",
+              "file": "network.md",
+              "title": "辦公室網路故障排除",
+              "section": "無法上網或連接 Wi-Fi",
+              "text": "確認飛航模式已關閉，重新連接員工無線網路。有線裝置請確認網路線接妥。詢問同區同事是否亦斷線，以區分單機和區域故障。"
+            },
+            {
+              "id": "IT-004:2",
+              "file": "network.md",
+              "title": "辦公室網路故障排除",
+              "section": "DNS 解析與網站異常",
+              "text": "若只有部分網站無法開啟，記錄網站名稱與瀏覽器錯誤。使用 nslookup 查詢該網域，將查詢結果、發生時間及辦公區域交給網路維運人員，勿自行改用公共 DNS。"
+            },
+            {
+              "id": "IT-001:1",
+              "file": "vpn.md",
+              "title": "VPN 遠端連線",
+              "section": "首次登入公司 VPN",
+              "text": "先確認可正常上網，再開啟公司 VPN 用戶端，選取總部設定檔。輸入公司帳號，完成多因素驗證。看到「已連線」後，開啟內部入口網站驗證。"
+            }
+          ]
+        },
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 5710.1
+        },
+        {
+          "type": "tool",
+          "name": "create_ticket",
+          "status": "pending",
+          "protocol": "local",
+          "transport": "SQLite",
+          "elapsed_ms": 20.2,
+          "request_id": "8ecd19cae8ec49a5ba64d7f9b624e19e"
+        }
+      ],
+      "elapsed_ms": 13444.98,
+      "passed": false,
+      "failure_reasons": [
+        "工具錯誤 create_ticket (pending)",
+        "無有效文字回答",
+        "回答未引用 IT-004:1",
+        "未命中要點 飛航|飛行模式",
+        "未命中要點 無線|Wi-?Fi",
+        "未命中要點 網路線|網線|網絡線",
+        "未命中要點 同事|同區員工"
+      ]
+    },
+    {
+      "id": "Q7",
+      "question": "如果我要申請公司資料庫的存取權限，需要經過什麼程序？",
+      "answer": "模擬企業知識庫沒有足夠相關的資料，無法確認這項規定或流程。請洽服務台。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2704.8
+        }
+      ],
+      "elapsed_ms": 2705.57,
+      "passed": false,
+      "failure_reasons": [
+        "未成功呼叫 search_knowledge",
+        "未檢索到 IT-005:1",
+        "回答未引用 IT-005:1",
+        "未檢索到 IT-005:2",
+        "回答未引用 IT-005:2",
+        "未命中要點 入口",
+        "未命中要點 系統名稱",
+        "未命中要點 角色",
+        "未命中要點 理由|原因|用途",
+        "未命中要點 期限|期間",
+        "未命中要點 最低|最小",
+        "未命中要點 主管.*系統負責人"
+      ]
+    },
+    {
+      "id": "Q8",
+      "question": "員工職務異動後，原本的系統權限應如何撤銷？",
+      "answer": "根據模擬企業內部資料，員工職務異動後，其原有的系統權限應按照以下步驟撤銷：\n\n1. **由主管提出撤銷申請**：當員工職務異動或不再需要原有存取權限時，其主管應提出撤銷申請。\n2. **經系統管理員完成後通知申請人**：申請人會收到系統管理員的通知，告知撤銷申請已完成。\n\n請確認您的主管已提出此撤銷申請，並等待通知。如需進一步協助，請隨時告知。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2684.44
+        },
+        {
+          "type": "tool",
+          "name": "search_knowledge",
+          "status": "success",
+          "protocol": "MCP",
+          "transport": "stdio",
+          "elapsed_ms": 4686.61,
+          "retrieval": "RAG",
+          "result_count": 2,
+          "retrieval_ms": 2359.07,
+          "sources": [
+            {
+              "id": "IT-005:2",
+              "file": "access.md",
+              "title": "系統權限申請",
+              "section": "權限審核與撤銷",
+              "text": "申請先由直屬主管審核，再交系統負責人核准。異動職務或不再需要存取時，由主管提出撤銷申請，系統管理員完成後通知申請人。"
+            },
+            {
+              "id": "IT-005:1",
+              "file": "access.md",
+              "title": "系統權限申請",
+              "section": "申請系統存取權限",
+              "text": "在內部服務入口選擇「系統權限申請」，填寫系統名稱、需要的角色、業務理由及使用期限。只申請工作所需的最低權限。"
+            }
+          ]
+        },
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 3823.03
+        }
+      ],
+      "elapsed_ms": 11194.79,
+      "passed": false,
+      "failure_reasons": [
+        "回答未引用 IT-005:2"
+      ]
+    },
+    {
+      "id": "Q9",
+      "question": "公司員工的年終獎金如何計算？",
+      "answer": "資料不足，公司內部規定與流程必須通過 search_knowledge 模擬企業內部文件來查詢。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2540.66
+        }
+      ],
+      "elapsed_ms": 2541.49,
+      "passed": false,
+      "failure_reasons": [
+        "未成功呼叫 search_knowledge"
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "公司的員工特休假有幾天？",
+      "answer": "資料不足，未能找到關於公司員工特休假天數的規定。",
+      "draft": null,
+      "steps": [
+        {
+          "type": "model",
+          "name": "qwen2.5:3b",
+          "status": "success",
+          "elapsed_ms": 2475.57
+        }
+      ],
+      "elapsed_ms": 2476.21,
+      "passed": false,
+      "failure_reasons": [
+        "未成功呼叫 search_knowledge"
+      ]
+    }
+  ],
+  "total": 10,
+  "passed": 0,
+  "accuracy": 0.0
+}

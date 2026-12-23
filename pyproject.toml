@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
+evaluate-agent = "enterprise_ai_agent.evaluate:main"
 build-index = "enterprise_ai_agent.rag:main"
 enterprise-ai-agent = "enterprise_ai_agent.__main__:main"
 

@@ -1,0 +1,121 @@
+{
+  "phase": "baseline",
+  "started_at": "2026-12-23T08:33:38.051143+00:00",
+  "source": "eval-before.json",
+  "source_sha256": "3b945a8b30ee238fb17dd010d543cde49429cda91695e980b2415e6f94616882",
+  "suite_sha256": "cf3e2a9885a10d0400cba1b7a81ae538ea748cfe88549d92550397a7e7809d61",
+  "metrics": {
+    "strict": {
+      "passed": 0,
+      "total": 10,
+      "rate": 0.0
+    },
+    "required_content": {
+      "passed": 2,
+      "total": 8,
+      "rate": 0.25
+    },
+    "correct_tools": {
+      "passed": 4,
+      "total": 10,
+      "rate": 0.4
+    },
+    "retrieval": {
+      "passed": 5,
+      "total": 8,
+      "rate": 0.625
+    },
+    "inline_citation": {
+      "passed": 0,
+      "total": 8,
+      "rate": 0.0
+    },
+    "refusal": {
+      "passed": 2,
+      "total": 2,
+      "rate": 1.0
+    }
+  },
+  "results": {
+    "Q1": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": true,
+      "retrieval": true,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q2": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": true,
+      "retrieval": true,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q3": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": false,
+      "retrieval": false,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q4": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": false,
+      "retrieval": false,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q5": {
+      "strict": false,
+      "required_content": true,
+      "correct_tools": true,
+      "retrieval": true,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q6": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": false,
+      "retrieval": true,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q7": {
+      "strict": false,
+      "required_content": false,
+      "correct_tools": false,
+      "retrieval": false,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q8": {
+      "strict": false,
+      "required_content": true,
+      "correct_tools": true,
+      "retrieval": true,
+      "inline_citation": false,
+      "refusal": null
+    },
+    "Q9": {
+      "strict": false,
+      "required_content": null,
+      "correct_tools": false,
+      "retrieval": null,
+      "inline_citation": null,
+      "refusal": true
+    },
+    "Q10": {
+      "strict": false,
+      "required_content": null,
+      "correct_tools": false,
+      "retrieval": null,
+      "inline_citation": null,
+      "refusal": true
+    }
+  }
+}

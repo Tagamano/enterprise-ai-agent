@@ -108,7 +108,7 @@ def test_racing_confirmations(model: Mock) -> None:
 ])
 def test_model_cannot_override(model: Mock, extra: dict) -> None:
     model.return_value["tool_calls"][0]["function"]["arguments"].update(extra)
-    response = api("/api/chat", question="test")
+    response = api("/api/chat", question="請建立工單")
     assert response.status_code == 502
     assert response.json()["steps"][-1]["status"] == "rejected"
     assert not tickets.DB.exists()

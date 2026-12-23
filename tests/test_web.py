@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from enterprise_ai_agent.web import app
-from enterprise_ai_agent import mcp_client, rag
+from enterprise_ai_agent import agent, mcp_client, rag
 
 
 def request(method: str, path: str, **kwargs: object) -> httpx.Response:
@@ -42,7 +42,7 @@ def test_chat(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
         200, json={"message": {"role": "assistant", "content": answer}},
         request=httpx.Request("POST", "http://ollama.test")
     )
-    response = request("POST", "/api/chat", json={"question": " 磁碟滿了 "})
+    response = request("POST", "/api/chat", json={"question": " 你好 "})
     assert response.status_code == 200
     data = response.json()
     assert data["answer"] == answer
@@ -53,7 +53,7 @@ def test_chat(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
     payload = post.call_args.kwargs["json"]
     assert payload["model"] == data["model"]
     assert payload["stream"] is False
-    assert payload["messages"][-1] == {"role": "user", "content": "磁碟滿了"}
+    assert payload["messages"][-1] == {"role": "user", "content": "你好"}
     assert payload["tools"][0]["function"]["name"] == "search_knowledge"
     assert [step["type"] for step in data["steps"]] == ["model"]
 
@@ -97,10 +97,10 @@ def search(query: str) -> dict:
 
 def test_agent_round_trip(index: Path, post: Mock) -> None:
     first = model_reply(search("VPN"), search("印表機"))
-    post.side_effect = [first, model_reply(search("密碼")), model_reply(content="完成")]
+    post.side_effect = [first, model_reply(search("密碼")), model_reply(content="選總部設定檔 [IT-001:1]")]
     response = request("POST", "/api/chat", json={"question": "查詢 SOP"})
     assert response.status_code == 200
-    assert response.json()["answer"] == "完成"
+    assert response.json()["answer"] == "選總部設定檔 [IT-001:1]"
     steps = response.json()["steps"]
     sources = response.json()["sources"]
     assert {s["file"] for s in sources} == {"vpn.md", "printer.md", "password.md"}
@@ -120,12 +120,13 @@ def test_agent_round_trip(index: Path, post: Mock) -> None:
         assert keyword in messages[index]["content"]
 
 
-def test_policy_without_retrieval(post: Mock) -> None:
+def test_policy_without_retrieval(index: Path, post: Mock) -> None:
     post.return_value = model_reply(content="每月補助五千元")
     data = request("POST", "/api/chat", json={"question": "公司交通補助規定？"}).json()
     assert data["sources"] == []
     assert "沒有足夠" in data["answer"]
-    assert [step["type"] for step in data["steps"]] == ["model"]
+    assert [step["type"] for step in data["steps"]] == ["model", "tool", "model"]
+    assert data["steps"][1]["protocol"] == "MCP"
 
 
 def test_no_sources_overrides_unsupported_claim(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -160,9 +161,10 @@ def test_agent_rejection(post: Mock, name: object, args: object) -> None:
     post.assert_called_once()
 
 
-def test_mcp_unavailable(post: Mock, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("fallback", [True, False])
+def test_mcp_unavailable(post: Mock, monkeypatch: pytest.MonkeyPatch, fallback: bool) -> None:
     monkeypatch.setattr(mcp_client.SERVER, "args", ["-c", "raise SystemExit(1)"])
-    post.return_value = model_reply(search("VPN"))
+    post.return_value = model_reply(content="資料不足") if fallback else model_reply(search("VPN"))
     response = request("POST", "/api/chat", json={"question": "VPN"})
     assert response.status_code == 502
     assert "MCP" in response.json()["error"]
@@ -202,8 +204,90 @@ def test_final_answer_at_limit(post: Mock, stub_session: None) -> None:
     post.side_effect = [
         model_reply(search("VPN"), search("印表機")),
         *[model_reply(search("密碼")) for _ in range(3)],
-        model_reply(content="完成"),
+        model_reply(content="提出申請 [IT-005:1]"),
     ]
     response = request("POST", "/api/chat", json={"question": "test"})
     assert response.status_code == 200
     assert len(response.json()["steps"]) == 10
+
+
+@pytest.mark.parametrize("first", [
+    model_reply(content="資料不足"),
+    model_reply(content="   "),
+    model_reply(content='雜訊 {"name":"create_ticket","arguments":{}}'),
+    model_reply({"function": {"name": "create_ticket", "arguments": {}}}),
+])
+def test_missing_search_recovery(first: httpx.Response, post: Mock, stub_session: None) -> None:
+    post.side_effect = [first, model_reply(content="[IT-005:1]")]
+    question = "內部系統的角色要向誰申請？"
+    data = request("POST", "/api/chat", json={"question": question}).json()
+    assert data["status"] == "success"
+    assert [step["name"] for step in data["steps"]] == [
+        "test-model", "search_knowledge", "test-model"
+    ]
+    assert data["sources"][0]["text"] in data["answer"]
+    assert "[IT-005:1]" in data["answer"]
+    payload = post.call_args.kwargs["json"]
+    assert payload["messages"][2]["tool_calls"][0]["function"]["arguments"]["query"] == question
+    assert [tool["function"]["name"] for tool in payload["tools"]] == ["search_knowledge"]
+
+
+def test_refusal_without_topic_keyword(post: Mock, stub_session: None) -> None:
+    post.side_effect = [model_reply(content="沒有足夠資訊"), model_reply(content="資料不足")]
+    data = request("POST", "/api/chat", json={"question": "能核銷嗎？"}).json()
+    assert data["steps"][1]["name"] == "search_knowledge"
+    assert data["answer"] == agent.UNKNOWN
+
+
+@pytest.mark.parametrize("question", ["如何建立工單？", "不要報修", "如何排除故障？", "請說明開單流程"])
+def test_block_ticket_after_search(question: str, post: Mock, stub_session: None) -> None:
+    post.side_effect = [
+        model_reply(search("維修")),
+        model_reply({"function": {"name": "create_ticket", "arguments": {}}}),
+        model_reply(content="資料不足"),
+    ]
+    data = request("POST", "/api/chat", json={"question": question}).json()
+    assert data["status"] == "success"
+    assert [s["name"] for s in data["steps"] if s["type"] == "tool"] == ["search_knowledge"]
+
+
+@pytest.mark.parametrize("bad", ["沒有引用", "請申請 [IT-005:1] [IT-999:1]", "請申請 [IT-005:2]"])
+def test_citation_repair(bad: str, post: Mock, stub_session: None) -> None:
+    post.side_effect = [
+        model_reply(search("權限")), model_reply(content=bad),
+        model_reply(content="填寫業務理由 [IT-005:1]"),
+    ]
+    data = request("POST", "/api/chat", json={"question": "申請權限"}).json()
+    assert data["answer"] == "填寫業務理由 [IT-005:1]"
+    assert post.call_count == 3
+
+
+def test_only_selected_passages_are_expanded() -> None:
+    sources = {"DOC-1:1": "步驟及警告", "DOC-1:2": "其他段落"}
+    assert agent.grounded_answer("[DOC-1:1]", sources) == "模擬企業資料\n步驟及警告 [DOC-1:1]"
+
+
+def test_empty_smalltalk_retries_without_tools(post: Mock) -> None:
+    post.side_effect = [model_reply(content=" "), model_reply(content="你好！")]
+    data = request("POST", "/api/chat", json={"question": "嗨"}).json()
+    assert data["answer"] == "你好！"
+    assert [s["status"] for s in data["steps"]] == ["error", "success"]
+
+
+@pytest.mark.parametrize("question", ["我要報修嗎？", "請問報修流程", "請勿開單", "建立工單需要什麼？"])
+def test_ticket_questions_are_not_requests(question: str) -> None:
+    assert not agent.requests_ticket(question)
+
+
+@pytest.mark.parametrize("question", ["請幫我報修印表機", "系統故障，請開一張工單", "我要開單"])
+def test_explicit_request(question: str) -> None:
+    assert agent.requests_ticket(question)
+
+
+@pytest.mark.parametrize("content", [" ", "虛構來源 [IT-999:1]"])
+def test_repair_budget(content: str, post: Mock, stub_session: None) -> None:
+    post.return_value = model_reply(content=content)
+    response = request("POST", "/api/chat", json={"question": "內部系統故障"})
+    assert response.status_code == 502
+    assert post.call_count == 5
+    assert len(response.json()["steps"]) == 6

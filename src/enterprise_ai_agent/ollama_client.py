@@ -7,6 +7,10 @@ class OllamaError(Exception):
     """Ollama request or response failure."""
 
 
+class EmptyReply(OllamaError):
+    """The assistant returned neither text nor tool calls."""
+
+
 class OllamaTimeout(OllamaError):
     """The model did not respond in time."""
 
@@ -64,5 +68,5 @@ def chat(messages: list[dict], tools: list[dict]) -> dict:
     if not isinstance(calls, list) or not isinstance(content, str):
         raise OllamaError("Ollama 訊息格式異常。")
     if not calls and not content.strip():
-        raise OllamaError("Ollama 未回傳回答或工具呼叫。")
+        raise EmptyReply("Ollama 未回傳回答或工具呼叫。")
     return message

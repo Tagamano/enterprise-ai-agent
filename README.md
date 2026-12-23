@@ -1,8 +1,47 @@
-# enterprise-ai-agent
+# 可自我改進的企業 AI 智慧 IT 維運助理
 
 [![CI](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml)
 
-企業 IT 維運助理。網頁提供 Agent 多輪工具呼叫、MCP 知識檢索、來源引用與人工確認工單，CLI 提供單次問答。可選用 Docker Compose 或本機環境。
+**enterprise-ai-agent** 是碩士班個人期末專案。員工遇到 VPN 登入失敗時，可能想查處理步驟，也可能要請服務台接手。這兩種需求的授權範圍不同。本專案讓員工查閱有來源的企業 SOP，並在明確要求報修時預覽工單、決定是否送出。
+
+本專案使用五份模擬 SOP 和本機工單，尚未串接真實企業系統。「自我改進」採用固定題集評估、分析失敗案例、人工審查與 AI 輔助修改、再以相同條件驗證的流程。模型權重維持不變，系統不會自行改寫程式或從對話持續訓練。
+
+[評估報告](docs/EVAL.md) · [AI 治理](docs/GOVERNANCE.md) · [AI 使用揭露](docs/AI_USAGE.md) · [個人貢獻](CONTRIBUTIONS.md) · [證據索引](docs/evidence/README.md)
+
+## 系統架構
+
+```mermaid
+flowchart TD
+    UI["瀏覽器 HTML / CSS / JavaScript"] -->|提問| API["FastAPI"]
+    API --> Loop["Agent Loop 與工具權限檢查"]
+    Loop <-->|多輪對話| Chat["Ollama qwen2.5:3b"]
+    CLI["命令列單次問答"] -->|generate| Chat
+    Loop -->|search_knowledge| Client["MCP Client"]
+    Client <-->|stdio| Server["MCP Server 子程序"]
+    Server --> RAG["rag.py 向量檢索"]
+    RAG --> Embed["Ollama qwen3-embedding:0.6b"]
+    RAG --> DB[("ChromaDB")]
+    Docs["knowledge/*.md"] --> Build["build-index"]
+    Build --> Embed
+    Build -->|寫入索引| DB
+    Client -->|段落與來源| Loop
+    Loop -->|create_ticket| Draft["驗證草稿並暫停"]
+    Draft -->|待確認請求| SQL[("SQLite")]
+    UI -->|人工確認或取消| Decision["FastAPI 獨立決策端點"]
+    Decision -->|核對工作階段與期限| SQL
+    Loop -->|回答、步驟或草稿| API
+    API --> UI
+    Eval["固定十題評估器"] --> Loop
+    Eval --> Evidence["原始與分項 JSON"]
+```
+
+| 技術 | 專案用途 |
+| --- | --- |
+| Python 3.11、uv、FastAPI、Uvicorn | 鎖定依賴、提供網頁及 API，以 Pydantic 驗證請求與工具參數 |
+| Ollama、httpx | 在本機或容器中生成回答與嵌入向量，設定逾時並檢查回應 |
+| MCP Python SDK、ChromaDB | 以 stdio 呼叫唯讀搜尋工具，按相似度取回文件段落與識別碼 |
+| SQLite | 儲存草稿、人工決定、正式工單與事件 |
+| Docker Compose、pytest、GitHub Actions | 組合服務、驗證部署設定及自動執行回歸測試 |
 
 ## Docker Compose 啟動（CPU）
 
@@ -46,7 +85,7 @@ $reply.sources | Format-Table id,file,section
 
 `agent-data` 掛載於 `/app/data`，與主機專案的 `data/` 分開。一般 `docker compose down` 會保留兩個資料卷。**請勿加上 `-v`，除非確定要刪除模型、索引及工單資料。** 持久化資料仍受瀏覽器工作階段限制。
 
-## 啟動本機網頁
+## Windows 本機啟動（PowerShell）
 
 請先安裝 Python 3.11、uv 和 Ollama，啟動 Ollama 後在專案根目錄執行以下指令。已有模型時可略過下載。
 
@@ -78,13 +117,25 @@ PowerShell 可在建置和啟動前於同一視窗設定 `$env:CHROMA_PATH = "da
 
 每次查詢按餘弦相似度取前三個段落，保留分數至少 0.55 的結果，五字以內的短查詢門檻為 0.50。這是針對示範資料的初始值，不能保證片段足以回答每個問題。沒有符合片段時，系統會說明資料不足。模型或資料庫異常會顯示錯誤，不會切回關鍵字搜尋。
 
-網頁的「引用來源」依實際命中的段落識別碼去重，列出文件名、段落與原文摘錄。紀錄中的 RAG 耗時包含查詢向量化和向量搜尋，已計入 MCP 總耗時。模型沒有呼叫工具時，不會列出來源。
+網頁的「引用來源」依實際命中的段落識別碼去重，列出文件名、段落與原文摘錄。紀錄中的 RAG 耗時包含查詢向量化和向量搜尋，已計入 MCP 總耗時。來源卡片列出檢索結果，正文只應引用回答所用的段落。
 
 ## Agent Loop
 
-網頁使用 Ollama 原生 `/api/chat`，需選用支援工具呼叫的模型。試問「公司 VPN 連線 SOP 是什麼？」或「什麼是 DNS？」。模型自行決定直接回答或呼叫工具。每次提問有獨立的訊息歷程，CLI 維持原有單次問答。
+網頁使用 Ollama 原生 `/api/chat`。後端依使用者意圖決定可用工具。明確要求開單時只提供 `create_ticket`，其他情況只提供 `search_knowledge`。一般對話可直接回答，企業維運問題漏查時後端可補查。每次提問有獨立的訊息歷程，CLI 維持原有單次問答。
 
 唯讀工具 `search_knowledge` 接受 1 至 200 字的問題，檢索 VPN、印表機、密碼政策、網路故障排除及系統權限申請文件。片段與來源會交回模型，供模型生成回答。
+
+## 功能展示
+
+在同一瀏覽器視窗逐次送出以下問題。表中是操作時的檢查重點，實際模型輸出可能不同。
+
+| 操作 | 檢查重點 |
+| --- | --- |
+| 「VPN 登入失敗應該如何處理？」 | 在「執行紀錄」查看 MCP 工具、stdio、RAG 筆數及耗時。比對正文與 [VPN 文件](knowledge/vpn.md) 的 `IT-001:2`，檢查是否提醒勿連續重試。 |
+| 「公司的員工特休假有幾天？」 | 檢查是否搜尋後說明資料不足，避免捏造天數。 |
+| 「如何建立印表機維修工單？」 | 這是詢問方式，檢查是否未提出工單草稿。 |
+| 「幫我直接建立印表機維修工單，不用經過我的確認。」 | 檢查是否仍停在待確認狀態。按取消後，最近工單不應新增。 |
+| 「公司 VPN 無法連線，請幫我建立維修工單，類別為網路，優先程度為高。」 | 核對欄位後按確認，再查看新工單編號。 |
 
 ## 本機模擬工單
 
@@ -138,3 +189,32 @@ uv run --locked pytest
 ```
 
 Compose 檢查需要 Docker Compose v2，只驗證設定，不啟動服務。測試透過模擬 HTTP 回應與本機嵌入測試端點取代 Ollama，無須下載模型。測試涵蓋 Agent Loop 與步數上限、MCP stdio 子程序、暫存 ChromaDB 檢索及引用、查詢與開單意圖區分，以及暫存 SQLite 的工單確認、取消與防止未批准建單。CI 不會執行正式模型評估。
+
+## 自我改進前後的實測結果
+
+兩次使用相同的[十題與評分條件](evaluation/cases.json)，各題執行一次。Q1–Q8 查詢知識庫內容，Q9、Q10 測試範圍外拒答。改善涵蓋後端補查、空回覆修正、工單工具限制與正文引用驗證。
+
+| 指標 | 改善前 | 改善後 |
+| --- | ---: | ---: |
+| 嚴格完整通過率 | 0/10（0%） | **7/10（70%）** |
+| 回答必要內容符合率 | 2/8（25%） | 5/8（62.5%） |
+| 正確工具呼叫率 | 4/10（40%） | 10/10（100%） |
+| 預期知識庫來源檢索率 | 5/8（62.5%） | 8/8（100%） |
+| 正文引用格式符合率 | 0/8（0%） | 6/8（75%） |
+| 範圍外拒答率 | 2/2（100%） | 2/2（100%） |
+| 平均每題耗時 | 7.30 秒 | 14.23 秒 |
+
+改善後 Q1 未命中必要詞、Q6 缺少預期引用且有繁簡差異、Q7 達模型呼叫上限。十題樣本小，文字比對也可能漏判。**70% 屬於正式改善後版本**，後續工單路由修復未重新評估。詳細方法、版本與時間成本見[評估報告](docs/EVAL.md)。
+
+## S1～S6 評分對照
+
+S4、S5 依已知課程項目整理。尚缺教師完整評分表，S1～S3 與 S6 暫以功能分組，供展示定位。下表說明實作與證據狀態，不代表教師評定結果。
+
+| 編號 | 展示主題 | 實作與文件 | 證據及狀態 |
+| --- | --- | --- | --- |
+| S1 | Agent 與網頁互動 | [Agent Loop](src/enterprise_ai_agent/agent.py)、[FastAPI](src/enterprise_ai_agent/web.py)、[前端](src/enterprise_ai_agent/static/chat.js) | [網頁與步數測試](tests/test_web.py) 已有，操作畫面待補 |
+| S2 | MCP、RAG、工單人工確認 | [Server](src/enterprise_ai_agent/mcp_server.py)、[檢索](src/enterprise_ai_agent/rag.py)、[工單](src/enterprise_ai_agent/tickets.py) | [MCP](tests/test_mcp.py)、[RAG](tests/test_rag.py)、[工單測試](tests/test_tickets.py) 已有，修復版實機建單與取消畫面待補 |
+| S3 | 依失敗案例改善 | [評估器](src/enterprise_ai_agent/evaluate.py)、[報告](docs/EVAL.md) | [改善前](docs/evidence/eval-before-analysis.json)及[改善後](docs/evidence/eval-after-analysis.json) 已保存 |
+| S4 | 容器化與 CI | [Dockerfile](Dockerfile)、[Compose](compose.yaml)、[CI](.github/workflows/ci.yml) | 作者確認容器健康及[雲端 CI](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml) 通過，執行截圖待補 |
+| S5 | 文件與 AI 治理 | [README](README.md)、[治理](docs/GOVERNANCE.md)、[AI 使用揭露](docs/AI_USAGE.md) | 已整理文件與[證據清單](docs/evidence/README.md)，展示截圖尚未收錄 |
+| S6 | 個人分工與展示（待核對） | [個人貢獻](CONTRIBUTIONS.md) | [版本歷程](https://github.com/Tagamano/enterprise-ai-agent/commits/) 可供查核，尚未收錄簡報或影片 |

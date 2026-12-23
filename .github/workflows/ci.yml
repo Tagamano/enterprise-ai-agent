@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UV_PYTHON: "3.11"
+      UV_LOCKED: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.1"
+
+      - name: Install Python 3.11
+        run: uv python install 3.11
+
+      - name: Install locked project and test dependencies
+        run: uv sync --locked --group dev
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q
+
+      - name: Run all tests
+        run: uv run pytest

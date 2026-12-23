@@ -1,0 +1,57 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "OLLAMA_HOST=http://127.0.0.1:11434 ollama list >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  model-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: &chat-model qwen2.5:3b
+      OLLAMA_EMBED_MODEL: &embed-model qwen3-embedding:0.6b
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for model in "$$OLLAMA_MODEL" "$$OLLAMA_EMBED_MODEL"; do
+          ollama show "$$model" >/dev/null 2>&1 || ollama pull "$$model"
+          ollama show "$$model" >/dev/null
+        done
+    restart: "no"
+
+  app:
+    build: .
+    depends_on:
+      ollama:
+        condition: service_healthy
+      model-init:
+        condition: service_completed_successfully
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: *chat-model
+      OLLAMA_EMBED_MODEL: *embed-model
+      CHROMA_PATH: /app/data/chroma
+    volumes:
+      - agent-data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      retries: 6
+
+volumes:
+  ollama-models:
+  agent-data:

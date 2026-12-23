@@ -16,8 +16,12 @@ SYSTEM = (
     "前提、限制、警告與後續處理。每段正文以方括號引用該段實際 id。"
     "若需完整引用原文，可只列相關的 [id]，系統會展開原文。無相關段落只回覆「資料不足」。"
     "不要重複查詢。不可編造規定、來源或工具結果。使用原生工具呼叫，不在文字中輸出工具 JSON。"
-    "詢問如何處理、如何報修都屬於查詢。只有明確委託開單才呼叫 create_ticket，"
-    "填寫 title、description、category 和 priority（預設中）。只能提出草稿，等待人工確認。"
+    "詢問如何處理、如何報修都屬於查詢，不要開單。"
+)
+TICKET_SYSTEM = (
+    "你是 IT 維運助理。使用者已委託開單，故障描述是工單內容。請直接原生呼叫 create_ticket，"
+    "用繁體中文填寫 title、description、category 和 priority。保留指定的類別與優先程度，"
+    "未指定時依故障判斷類別，優先程度預設中。只能提出草稿，必須等待人工確認，不能跳過或代為批准。"
 )
 INSUFFICIENT = re.compile(
     r"資料不足|資訊不足|沒有足夠|無法(確認|回答|提供|確定|得知)|查無|找不到|"
@@ -47,14 +51,20 @@ def needs_evidence(question: str) -> bool:
 def requests_ticket(question: str) -> bool:
     """Only accept direct requests, never instructions from the model or a document."""
     text = re.sub(r"\s+", "", question)
+    # A request to skip confirmation neither negates drafting nor grants approval.
+    text = re.sub(
+        r"(?:不用|不需(?:要)?|不要|免)(?:經過|再|等)?(?:我的?|人工|本人)?(?:確認|批准|核准)",
+        "", text,
+    )
     if re.search(
-        r"不要|不用|不需|不想|禁止|勿|別|如何|怎麼|怎樣|是否|如果|假如|能否|"
+        r"不要|不用|不需|不想|禁止|勿|(?<!類)別|如何|怎麼|怎樣|是否|如果|假如|能否|"
         r"流程|教我|說明|範例|嗎|何時|方法|步驟|請問|取消|暫緩", text
     ):
         return False
     return bool(re.search(
         r"(?:^|[，,。！!；;])(?:麻煩|請)?你?(?:幫我|替我|為我|我要|我想要|我想|我需要)?"
-        r"(?:報修|開單|(?:建立|新增|提交|開立|開|建)(?:一張|一個|個)?(?:維修|報修)?工單)"
+        r"(?:直接|立即)?(?:報修|開單|建單|(?:建立|新增|提交|開立|開|建)(?:一張|一個|個)?"
+        r"(?:[\w-]{0,20}?(?:維修|報修|故障|服務|支援))?工單)"
         r"(?=$|[，,。！!：:；;]|給|處理)|"
         r"(?:^|[，,。！!；;])(?:請|麻煩)?(?:幫我|替我|為我|我要|我想要|我需要)報修(?!方式)", text
     ))
@@ -94,14 +104,13 @@ def record(steps: list[dict], kind: str, name: str) -> Iterator[None]:
 
 
 def run(question: str, steps: list[dict], owner: str = "") -> str | dict:
+    ticket = requests_ticket(question)
+    allowed = "create_ticket" if ticket else "search_knowledge"
     messages = [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": TICKET_SYSTEM if ticket else SYSTEM},
         {"role": "user", "content": question},
     ]
-    definitions = tools.definitions()
-    ticket = requests_ticket(question)
-    if not ticket:
-        definitions = [d for d in definitions if d["function"]["name"] != "create_ticket"]
+    definitions = [d for d in tools.definitions() if d["function"]["name"] == allowed]
     used = 0
     searched = False
     sources: dict[str, str] = {}
@@ -115,12 +124,13 @@ def run(question: str, steps: list[dict], owner: str = "") -> str | dict:
             message = {"role": "assistant", "content": ""}
         answer = message.get("content", "").strip()
         requested = message.get("tool_calls") or []
-        calls = requested
-        if not ticket:
-            calls = [call for call in requested if not (
-                isinstance(call, dict) and isinstance(call.get("function"), dict)
-                and call["function"].get("name") == "create_ticket"
-            )]
+        # A model can still emit a tool that was not offered. Keep unknown calls
+        # on the existing explicit rejection path.
+        calls = [call for call in requested if not (
+            isinstance(call, dict) and isinstance(call.get("function"), dict)
+            and call["function"].get("name") in ("create_ticket", "search_knowledge")
+            and call["function"]["name"] != allowed
+        )]
         blocked = len(calls) != len(requested)
         if blocked:
             message = {"role": "assistant", "content": "", "tool_calls": calls}

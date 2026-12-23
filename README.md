@@ -1,6 +1,50 @@
 # enterprise-ai-agent
 
-企業 IT 維運助理，透過本機 Ollama 回答單次提問。網頁與 CLI 共用同一個 Ollama 用戶端。
+[![CI](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml)
+
+企業 IT 維運助理。網頁提供 Agent 多輪工具呼叫、MCP 知識檢索、來源引用與人工確認工單，CLI 提供單次問答。可選用 Docker Compose 或本機環境。
+
+## Docker Compose 啟動（CPU）
+
+先啟動 Docker Desktop，使用 Linux 容器與 Compose v2。確認主機的 8000 埠可用，在專案根目錄以 PowerShell 執行以下指令。容器使用 Python 3.11 與 `uv.lock`，不需要另外安裝 Python、Ollama 或 NVIDIA GPU。
+
+```powershell
+docker compose up
+```
+
+1. Compose 建置 `app`，啟動官方 `ollama/ollama`，等 `ollama list` 健康檢查成功。
+2. 一次性服務 `model-init` 透過內部網路檢查模型，缺少時依序下載 `qwen2.5:3b` 和 `qwen3-embedding:0.6b`。首次需連網、數 GB 磁碟空間及下載時間。容器與 Windows 本機 Ollama 分開存放模型。初始化成功後顯示 `Exited (0)` 屬正常行為。
+3. 兩個模型就緒後，`app` 每次啟動會先執行 `build-index` 重建索引，成功才啟動 FastAPI。容器內監聽 `0.0.0.0:8000`，主機只開放 [http://localhost:8000](http://localhost:8000)。應用程式和 MCP 子程序使用 `http://ollama:11434`，主機不發布 11434 埠。
+
+### 驗證與停止
+
+保留啟動視窗，在另一個 PowerShell 視窗進入同一目錄。等待 `app` 和 `ollama` 顯示 `healthy`，再檢查模型、首頁及問答。CPU 首次推論可能較慢。
+
+```powershell
+docker compose config -q
+docker compose ps -a
+docker compose exec ollama ollama list
+(Invoke-WebRequest -UseBasicParsing http://localhost:8000/).StatusCode
+$body = @{ question = "公司 VPN 連線 SOP 是什麼？" } | ConvertTo-Json
+$reply = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/chat -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+$reply.answer
+$reply.steps | Format-Table name,status,protocol,transport,result_count
+$reply.sources | Format-Table id,file,section
+```
+
+確認首頁回傳 200，搜尋步驟顯示 MCP 與 stdio，並核對回答與來源。工單確認及取消請在同一瀏覽器工作階段依下方「本機模擬工單」操作。若初始化或索引失敗，用 `docker compose logs --tail 100 ollama model-init app` 查看原因，修復後再執行 `docker compose up`。
+
+回到啟動視窗按 Ctrl+C 停止，再執行 `docker compose down` 移除容器與網路。若修改程式、靜態檔案或 `knowledge/`，使用 `docker compose up --build` 重新建置並啟動。
+
+### 持久化資料
+
+| Named volume | 容器內路徑 | 用途 |
+| --- | --- | --- |
+| `ollama-models` | `/root/.ollama` | 保存模型，後續啟動會略過已存在的模型 |
+| `agent-data` | `/app/data/chroma` | 保存 ChromaDB，啟動時依映像內的文件重新建立集合 |
+| `agent-data` | `/app/data/tickets.sqlite3` | 保存 SQLite 草稿、工單與操作紀錄 |
+
+`agent-data` 掛載於 `/app/data`，與主機專案的 `data/` 分開。一般 `docker compose down` 會保留兩個資料卷。**請勿加上 `-v`，除非確定要刪除模型、索引及工單資料。** 持久化資料仍受瀏覽器工作階段限制。
 
 ## 啟動本機網頁
 
@@ -82,4 +126,15 @@ uv run enterprise-ai-agent "如何檢查磁碟空間？"
 
 `POST /api/chat` 接受 JSON，例如 `{"question":"如何檢查磁碟空間？"}`。去除前後空白後限 1 至 4,000 字。成功時回傳 `answer`、`model`、`status` 與 `elapsed_ms`。輸入不符回傳 422，模型回應異常為 502，無法連線為 503，逾時為 504。
 
-執行 `uv run pytest` 可測試 CLI、用戶端與網頁 API，測試會模擬 Ollama 的 HTTP 回應。
+### GitHub Actions CI 與本機驗證
+
+[CI 工作流程](.github/workflows/ci.yml) 在 push 與 pull request 時使用 Ubuntu、Python 3.11 和 uv 0.13.1，依 `uv.lock` 安裝專案及開發依賴。從專案根目錄執行下列命令即可在本機驗證。
+
+```powershell
+uv python install 3.11
+uv sync --locked --group dev
+docker compose config -q
+uv run --locked pytest
+```
+
+Compose 檢查需要 Docker Compose v2，只驗證設定，不啟動服務。測試透過模擬 HTTP 回應與本機嵌入測試端點取代 Ollama，無須下載模型。測試涵蓋 Agent Loop 與步數上限、MCP stdio 子程序、暫存 ChromaDB 檢索及引用、查詢與開單意圖區分，以及暫存 SQLite 的工單確認、取消與防止未批准建單。CI 不會執行正式模型評估。

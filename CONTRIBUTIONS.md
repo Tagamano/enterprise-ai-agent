@@ -9,4 +9,4 @@
 | 部署與回歸 | 啟動 Compose，確認服務健康及 MCP、RAG 查詢，回報三個建單誤路由案例並要求保留人工批准 | 協助撰寫 [Compose](compose.yaml)、修復意圖判斷，新增[回歸測試](tests/test_tickets.py)並執行完整本機測試 |
 | 自動化與交付 | 確認 GitHub 雲端 CI 的 Compose 檢查與測試通過，指定交付文件及證據保存範圍 | 協助撰寫[工作流程](.github/workflows/ci.yml)、檢查設定、整理 [README](README.md)、[治理文件](docs/GOVERNANCE.md)及[展示清單](docs/evidence/README.md) |
 
-作者負責最終核對與展示。尚未附上的截圖不能視作已提交證據。正式評估後的工單修復僅有回歸測試結果，尚無該版本的新十題評估。工具使用與限制另見 [AI 使用揭露](docs/AI_USAGE.md)。
+作者負責最終核對與展示。尚未附上的截圖不能視作已提交證據。工單修復後另存[最終十題評估](docs/evidence/final-24ae37d/README.md)。明確建單的行為另由工單回歸測試覆蓋，實機展示待補。工具使用與限制另見 [AI 使用揭露](docs/AI_USAGE.md)。

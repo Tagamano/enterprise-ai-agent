@@ -1,0 +1,2 @@
+# Preserve the exact bytes hashed by the Windows evaluator.
+docs/evidence/final-*/*.json -text

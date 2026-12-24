@@ -1,27 +1,24 @@
 # 展示證據索引
 
-## 已保存的正式評估
+## 正式評估
 
 | 階段 | 原始執行紀錄 | 分項分析 | 嚴格通過 |
 | --- | --- | --- | --- |
-| 基準 | [eval-before.json](eval-before.json) | [eval-before-analysis.json](eval-before-analysis.json) | 0/10 |
-| Step 7B 改善後 | [eval-after.json](eval-after.json) | [eval-after-analysis.json](eval-after-analysis.json) | 7/10 |
+| Baseline 改善前 | [eval-before.json](eval-before.json) | [六項指標](eval-before-analysis.json) | 0/10 |
+| Step 7B 改善後 | [eval-after.json](eval-after.json) | [六項指標](eval-after-analysis.json) | 7/10 |
+| Step 8C 修復後[最終版本](final-24ae37d/README.md) | [eval-after.json](final-24ae37d/eval-after.json) | [六項指標](final-24ae37d/eval-after-analysis.json) | 9/10 |
 
-從原始檔的 `results` 依題號查閱 `answer`、`steps`、`failure_reasons` 和 `elapsed_ms`。分析檔的 `metrics` 提供分子、分母與比率，`results` 提供分題判定。可對照[題集](../../evaluation/cases.json)及[報告](../EVAL.md)。請勿為截圖重跑或覆寫正式結果。
+以題號核對原始檔的 `answer`、`steps`、`failure_reasons`、`elapsed_ms` 與分析檔的逐題判定。[評估報告](../EVAL.md) 提供跨平台驗證方式。請勿原地重跑或覆寫正式證據。
 
-## 待補的展示畫面
+## 評分項目與展示取證
 
-以下為建議取證清單，檔名皆為預留，目錄目前沒有截圖。S4、S5 依作者提供的課程對應整理，其餘編號為暫列，待與教師原表核對。可將去識別化後的畫面放在本目錄，再補上連結與實際版本。
-
-| 項目 | 建議檔名 | 畫面應能核對的內容 |
+| 項目 | 現有證據 | 建議展示 |
 | --- | --- | --- |
-| S1 | `s1-agent.png` | 網頁輸入、最終回答及側欄實際模型與工具執行順序、狀態和耗時 |
-| S2 | `s2-mcp-rag.png` | 同次 SOP 查詢的 MCP stdio 搜尋步驟、RAG 筆數、正文引用與來源卡片。可與 S1 共用畫面。 |
-| S2 | `s2-ticket-pending.png`、`s2-ticket-confirm.png`、`s2-ticket-cancel.png` | 使用修復版，要求跳過確認仍出現草稿。批准後有新編號。另提一筆再取消，最近工單清單沒有新增。 |
-| S3 | `s3-eval.png` | 並排顯示改善前後分析檔的六項指標或評估報告表格，保留檔名。可另展示 Q7 的上限錯誤。 |
-| S4 | `s4-compose.png` | `docker compose ps -a` 顯示兩個 healthy 和初始化成功退出，搭配 `docker compose exec ollama ollama list` 的兩個模型 |
-| S4 | `s4-ci.png` | [Actions](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml) 成功執行的提交版本、Compose 驗證及 pytest 摘要。建議另附該次 run 的永久連結。 |
-| S5 | `s5-docs.png` | GitHub 渲染後的 Mermaid 架構圖、評估及治理文件連結。若課程接受文件連結，可直接使用原檔。 |
-| S6 | `s6-contributions.png` | 暫以 Git 提交歷程、個人貢獻和 AI 使用揭露佐證。若教師另要求影片或簡報，需另行提供。 |
+| S1 Agent 與工具（12 分） | [Agent](../../src/enterprise_ai_agent/agent.py)、[MCP Server](../../src/enterprise_ai_agent/mcp_server.py)、[工單測試](../../tests/test_tickets.py) | 展示模型與工具順序、各 5 次上限及 MCP stdio。要求跳過確認仍出現草稿，批准後取得編號。另提一筆取消，核對工單未增加。 |
+| S2 RAG 與小型評估（8 分） | [向量檢索](../../src/enterprise_ai_agent/rag.py)、[固定十題](../../evaluation/cases.json)及上表結果 | 對照檢索段落、正文引用與來源卡片，再展示範圍外拒答。 |
+| S3 一次自我改進（8 分） | [失敗分析與修改](../EVAL.md)及三階段 JSON | 由 Baseline 的 Q3 空白回答追到 Step 7B 改善結果，並說明未通過題目與耗時。 |
+| S4 容器化與 CI（8 分） | [Compose](../../compose.yaml)、[24ae37d 成功紀錄](https://github.com/Tagamano/enterprise-ai-agent/actions/runs/51304132103) | 展示 `docker compose ps -a` 的服務健康狀態、初始化結束碼與兩個模型，再展示 CI 測試摘要。 |
+| S5 文件及治理（4 分） | [啟動與架構](../../README.md)、[治理](../GOVERNANCE.md)、[AI 使用](../AI_USAGE.md)、[貢獻](../../CONTRIBUTIONS.md) | 展示 Mermaid 架構圖、權限、風險及紀錄保存限制。 |
+| S6 發表（10 分） | 影片尚未錄製 | 錄製完整任務 Demo，補上可觀看的影片連結。 |
 
-作者已回報 Docker 健康、查詢正常及雲端 CI 通過，這些回報與可下載截圖分開記載。請標註拍攝日期、Git 短版號及執行環境。畫面只用模擬資料，遮蔽 Cookie、私人路徑、個資、憑證與完整工作階段識別碼。
+本目錄尚無截圖。Docker 健康與查詢由作者先前回報。取證時標註日期、版本與環境，僅用模擬資料，遮蔽 Cookie、私人路徑、個資與憑證。

@@ -192,29 +192,27 @@ Compose 檢查需要 Docker Compose v2，只驗證設定，不啟動服務。測
 
 ## 自我改進前後的實測結果
 
-兩次使用相同的[十題與評分條件](evaluation/cases.json)，各題執行一次。Q1–Q8 查詢知識庫內容，Q9、Q10 測試範圍外拒答。改善涵蓋後端補查、空回覆修正、工單工具限制與正文引用驗證。
+三階段使用相同的[十題與評分條件](evaluation/cases.json)，各題執行一次。Q1–Q8 查詢知識庫內容，Q9、Q10 測試範圍外拒答。改善涵蓋後端補查、空回覆修正、工單工具限制與正文引用驗證。
 
-| 指標 | 改善前 | 改善後 |
-| --- | ---: | ---: |
-| 嚴格完整通過率 | 0/10（0%） | **7/10（70%）** |
-| 回答必要內容符合率 | 2/8（25%） | 5/8（62.5%） |
-| 正確工具呼叫率 | 4/10（40%） | 10/10（100%） |
-| 預期知識庫來源檢索率 | 5/8（62.5%） | 8/8（100%） |
-| 正文引用格式符合率 | 0/8（0%） | 6/8（75%） |
-| 範圍外拒答率 | 2/2（100%） | 2/2（100%） |
-| 平均每題耗時 | 7.30 秒 | 14.23 秒 |
+| 指標 | Baseline | Step 7B | Step 8C 修復後 |
+| --- | ---: | ---: | ---: |
+| 嚴格完整通過率 | 0/10（0%） | **7/10（70%）** | **9/10（90%）** |
+| 回答必要內容符合率 | 2/8（25%） | 5/8（62.5%） | 7/8（87.5%） |
+| 正確工具呼叫率 | 4/10（40%） | 10/10（100%） | 10/10（100%） |
+| 預期知識庫來源檢索率 | 5/8（62.5%） | 8/8（100%） | 8/8（100%） |
+| 正文引用格式符合率 | 0/8（0%） | 6/8（75%） | 8/8（100%） |
+| 範圍外拒答率 | 2/2（100%） | 2/2（100%） | 2/2（100%） |
+| 平均每題耗時 | 7.30 秒 | 14.23 秒 | 13.99 秒 |
 
-改善後 Q1 未命中必要詞、Q6 缺少預期引用且有繁簡差異、Q7 達模型呼叫上限。十題樣本小，文字比對也可能漏判。**70% 屬於正式改善後版本**，後續工單路由修復未重新評估。詳細方法、版本與時間成本見[評估報告](docs/EVAL.md)。
+Step 7B 改善後 Q1 未命中必要詞、Q6 缺少預期引用且有繁簡差異、Q7 達模型呼叫上限。十題樣本小，文字比對也可能漏判。[修復後的獨立評估](docs/evidence/final-24ae37d/README.md)僅 Q1 未通過，回答只有引用，缺少操作步驟。固定十題沒有明確建單題，工單流程另由回歸測試驗證。詳細方法、版本與時間成本見[評估報告](docs/EVAL.md)。
 
 ## S1～S6 評分對照
 
-S4、S5 依已知課程項目整理。尚缺教師完整評分表，S1～S3 與 S6 暫以功能分組，供展示定位。下表說明實作與證據狀態，不代表教師評定結果。
-
-| 編號 | 展示主題 | 實作與文件 | 證據及狀態 |
-| --- | --- | --- | --- |
-| S1 | Agent 與網頁互動 | [Agent Loop](src/enterprise_ai_agent/agent.py)、[FastAPI](src/enterprise_ai_agent/web.py)、[前端](src/enterprise_ai_agent/static/chat.js) | [網頁與步數測試](tests/test_web.py) 已有，操作畫面待補 |
-| S2 | MCP、RAG、工單人工確認 | [Server](src/enterprise_ai_agent/mcp_server.py)、[檢索](src/enterprise_ai_agent/rag.py)、[工單](src/enterprise_ai_agent/tickets.py) | [MCP](tests/test_mcp.py)、[RAG](tests/test_rag.py)、[工單測試](tests/test_tickets.py) 已有，修復版實機建單與取消畫面待補 |
-| S3 | 依失敗案例改善 | [評估器](src/enterprise_ai_agent/evaluate.py)、[報告](docs/EVAL.md) | [改善前](docs/evidence/eval-before-analysis.json)及[改善後](docs/evidence/eval-after-analysis.json) 已保存 |
-| S4 | 容器化與 CI | [Dockerfile](Dockerfile)、[Compose](compose.yaml)、[CI](.github/workflows/ci.yml) | 作者確認容器健康及[雲端 CI](https://github.com/Tagamano/enterprise-ai-agent/actions/workflows/ci.yml) 通過，執行截圖待補 |
-| S5 | 文件與 AI 治理 | [README](README.md)、[治理](docs/GOVERNANCE.md)、[AI 使用揭露](docs/AI_USAGE.md) | 已整理文件與[證據清單](docs/evidence/README.md)，展示截圖尚未收錄 |
-| S6 | 個人分工與展示（待核對） | [個人貢獻](CONTRIBUTIONS.md) | [版本歷程](https://github.com/Tagamano/enterprise-ai-agent/commits/) 可供查核，尚未收錄簡報或影片 |
+| 評分項目 | 配分 | 實作與證據 |
+| --- | ---: | --- |
+| S1 Agent 與工具 | 12 | [自建迴圈](src/enterprise_ai_agent/agent.py) 限模型與工具各 5 次。[工具](src/enterprise_ai_agent/tools.py) 包含經[自建 MCP Server](src/enterprise_ai_agent/mcp_server.py) 執行的查詢及需[人工確認的工單](tests/test_tickets.py)。 |
+| S2 RAG 與小型評估 | 8 | [ChromaDB 檢索](src/enterprise_ai_agent/rag.py)、[引用與來源](src/enterprise_ai_agent/static/chat.js)、[固定十題](evaluation/cases.json)及[實測紀錄](docs/evidence/README.md)。 |
+| S3 一次自我改進 | 8 | [失敗案例與改善方式](docs/EVAL.md)、同題[改善前](docs/evidence/eval-before.json)與[改善後](docs/evidence/eval-after.json)原始紀錄。 |
+| S4 容器化與 CI | 8 | [Dockerfile](Dockerfile)、[Compose](compose.yaml) 支援 `docker compose up`。[CI](.github/workflows/ci.yml) 已於 [24ae37d 成功執行](https://github.com/Tagamano/enterprise-ai-agent/actions/runs/51304132103)。 |
+| S5 文件及治理 | 4 | 本頁提供啟動步驟與架構圖。[治理](docs/GOVERNANCE.md)涵蓋權限、風險及紀錄，另見 [AI 使用](docs/AI_USAGE.md)及[個人貢獻](CONTRIBUTIONS.md)。 |
+| S6 發表 | 10 | 尚未錄製期末影片，完整任務 Demo 待展示。 |

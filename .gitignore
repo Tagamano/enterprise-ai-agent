@@ -10,6 +10,14 @@ wheels/
 .venv
 venv/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/

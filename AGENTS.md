@@ -11,9 +11,13 @@
 - search_knowledge 經 mcp_client.py 使用官方 SDK 的 stdio transport 與 mcp_server.py 子程序通訊。僅由 Server 執行搜尋，MCP 失敗時不可改用本機備援。標準輸出保留給 MCP 訊息。
 - 用 `uv sync` 建立環境，以 `uv run enterprise-ai-agent "如何檢查磁碟空間？"` 提問。省略問題時會提示輸入。
 
-## 後續規劃
+## 已完成的功能與驗證
 
-後續建立固定的 10 題評估集，記錄失敗案例，並以相同題目比較自我改進前後的表現。後續整合 Docker Compose 與 GitHub Actions。以上功能尚未實作。
+- 網頁依使用者意圖選擇 search_knowledge 或 create_ticket，攔截未授權呼叫。查詢支援漏查補查、空白回覆重試、引用驗證與來源卡片。開單支援人工確認、取消與事件紀錄，已有 Step 8C 路由回歸測試。
+- rag.py 以 OLLAMA_EMBED_MODEL（預設 qwen3-embedding:0.6b）向量化五份 SOP，ChromaDB 預設存放在 data/chroma。工單使用 data/tickets.sqlite3。
+- evaluate.py 以 evaluation/cases.json 固定十題呼叫 agent.run，保存逐題紀錄及六項指標。失敗分析與人工審查後的改善見 docs/EVAL.md。治理、AI 使用及分工分別見 docs/GOVERNANCE.md、docs/AI_USAGE.md、CONTRIBUTIONS.md。
+- `docker compose up` 啟動 Ollama、準備兩個模型、建索引並提供網頁。GitHub Actions 在 push 和 pull request 驗證 Compose 設定及全部 pytest，不執行正式模型評估。
+- 保留 docs/evidence/ 的原始與分析 JSON。正式追加評估時使用全新工作目錄、獨立索引及基準副本。禁止在證據目錄原地重跑 after 或 --analyze-only，兩者會覆寫既有檔案。
 
 ## 開發規範
 

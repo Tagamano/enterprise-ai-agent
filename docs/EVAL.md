@@ -1,5 +1,7 @@
 # 企業 IT 維運助理改善前後評估
 
+三階段嚴格通過數依序為 **0/10、7/10、9/10**。[最終版本](#第三次評估)於 2026 年 12 月 24 日獨立執行。以下先比較 Baseline 與 Step 7B。
+
 2026 年 12 月 23 日，固定十題的嚴格完整通過率從 **0/10 提升至 7/10（70%）**。改善後通過 Q2、Q3、Q4、Q5、Q8、Q9、Q10。十題都正確呼叫搜尋工具，八題知識庫範圍內的問題也都取得預期來源。仍有三題未通過，平均每題耗時增加 **6.93 秒**。
 
 ## 研究目的與方法
@@ -72,7 +74,7 @@
 | --- | --- | --- |
 | `a115a3e` | 基準題集、評分程式與改善前紀錄 | 嚴格通過 0/10 |
 | `8b1dd37` | Step 7B 修改與改善後紀錄 | 嚴格通過 7/10 |
-| `7433300` | 容器化、工單路由修復、回歸測試及 CI | 未重新執行十題正式評估，沒有新的通過率 |
+| `7433300` | 容器化、工單路由修復、回歸測試及 CI | 修復於此提交完成，後續在下列版本評估 |
 
 固定十題涵蓋一般查詢不應誤開單，沒有直接要求建單的正向案例。後續 Docker 人工操作發現，明確要求建單仍可能觸發搜尋。三個失敗輸入保留於 [test_ticket_routing_and_manual_decision](../tests/test_tickets.py)。
 
@@ -81,6 +83,25 @@
 3. 原先辨識出建單意圖後仍提供兩個工具。[修復版 Agent](../src/enterprise_ai_agent/agent.py) 分開使用建單與查詢提示，僅提供對應工具，也攔截模型額外提出的另一個工具。修正重試仍受原上限約束。
 
 新增八個參數化測試案例。四個明確請求模擬模型先誤選搜尋，檢查實際只執行草稿工具、批准前正式工單為零、確認才寫入及取消後仍為零。另四個查詢或否定請求模擬模型誤選建單，驗證改走搜尋且不建立資料庫。首次回歸測試重現兩個含「類別」的失敗案例，修正後本機完整套件 **106 項通過**。測試用替身控制模型輸出，不代表真實模型每次皆能正確填欄位。正式四份 JSON 與評分條件保持原樣。
+
+## 第三次評估
+
+2026-12-24 08:01:57 UTC 在 `24ae37d` 執行 Step 8C 修復後的最終評估。從修復提交 `7433300` 到這個版本僅變更文件。沿用原模型標籤、題集、評分程式和知識庫，在獨立暫存目錄重新建立索引。每題執行一次，完整保留此次結果。見[環境及模型摘要](evidence/final-24ae37d/README.md)、[原始回答](evidence/final-24ae37d/eval-after.json)及[六項分析](evidence/final-24ae37d/eval-after-analysis.json)。
+
+| 指標 | Baseline 改善前 | Step 7B 改善後 | Step 8C 修復後最終版本 |
+| --- | ---: | ---: | ---: |
+| 嚴格完整通過 | 0/10 | 7/10 | **9/10（90%）** |
+| 回答必要內容 | 2/8 | 5/8 | 7/8（87.5%） |
+| 正確工具呼叫 | 4/10 | 10/10 | 10/10（100%） |
+| 預期來源檢索 | 5/8 | 8/8 | 8/8（100%） |
+| 正文引用格式 | 0/8 | 6/8 | 8/8（100%） |
+| 範圍外拒答 | 2/2 | 2/2 | 2/2（100%） |
+| 十題合計 | 73.04 秒 | 142.34 秒 | 139.87 秒 |
+| 平均每題 | 7.30 秒 | 14.23 秒 | 13.99 秒 |
+
+Q2–Q10 通過，包含前次未通過的 Q6、Q7。Q1 只輸出 `[id] [IT-001:1]`，符合引用格式，卻缺少網路、總部、公司帳號、多因素驗證及內部入口五項要點。這說明引用格式通過仍可能沒有實質回答。
+
+本次比 Step 7B 高 20 個百分點。三階段各只有一次觀測，舊紀錄也未保存模型權重摘要，無法將差異單獨歸因於工單修復。明確建單與人工批准仍須參考[回歸測試](../tests/test_tickets.py)及後續實機展示。
 
 ## 評估限制
 
@@ -95,7 +116,7 @@
 | 改善前 08:33:38 | [eval-before.json](evidence/eval-before.json) | [eval-before-analysis.json](evidence/eval-before-analysis.json) |
 | 改善後 09:00:09 | [eval-after.json](evidence/eval-after.json) | [eval-after-analysis.json](evidence/eval-after-analysis.json) |
 
-從專案根目錄執行 `uv sync` 安裝依賴。下列離線指令只讀取已保存的原始結果，會重建對應的分項檔，不呼叫 Ollama。
+**請勿在原專案執行下列指令。** 如需重建分析，請在獨立副本根目錄執行 `uv sync` 安裝依賴。下列指令不呼叫 Ollama，但會覆寫副本內的分析檔。
 
 ```powershell
 uv run evaluate-agent --phase baseline --analyze-only
@@ -108,3 +129,48 @@ uv run evaluate-agent --phase after --analyze-only
 | --- | --- | --- |
 | 建立基準 | `uv run evaluate-agent --phase baseline` | 使用改善前 Agent 與相同評估器。基準存在時會停止。只切換階段參數不會還原舊版 Agent。 |
 | 測量改善後結果 | `uv run evaluate-agent --phase after` | 使用改善後 Agent，保留相同題集指紋的基準檔。重跑會覆寫改善後原始檔及分項檔。 |
+
+## 跨平台驗證（唯讀）
+
+評估器對原始 JSON 的檔案位元組計算 `source_sha256`。前兩次 Windows 執行寫入 CRLF，Git 索引則儲存 LF。相同 JSON 在 LF 工作目錄直接計算雜湊會得到不同結果。下列程式先比對原始位元組，只有舊檔不符時才在記憶體中還原 CRLF。若仍不符，請查核檔案來源。此方法能驗證內容與保存的摘要是否相符，無法單獨證明來源真實性。
+
+最終目錄透過 [Git 屬性](../.gitattributes) 的 `-text` 保留兩份 JSON 的位元組，必須直接通過雜湊比對。從專案根目錄以 Python 3.11 執行下列程式（使用預設模式，勿加 `-O`）。輸出含階段、通過數、雜湊與比對方式。無須啟動模型，也不會寫檔。
+
+```python
+from pathlib import Path
+import hashlib, json
+
+root = Path("docs/evidence")
+cases = json.loads(Path("evaluation/cases.json").read_bytes())
+assert len(cases) == 10
+suite = set()
+for name in ("eval-before", "eval-after", "final-24ae37d/eval-after"):
+    p = root / (name + ".json")
+    raw = p.read_bytes()
+    a = json.loads(root.joinpath(name + "-analysis.json").read_bytes())
+    r = json.loads(raw)
+    assert a["source"] == p.name and a["started_at"] == r["started_at"]
+    suite.update([a["suite_sha256"], r["suite_sha256"]])
+    assert len(suite) == 1
+    digest = lambda b: hashlib.sha256(b).hexdigest()
+    data = raw
+    if p.parent == root and digest(raw) != a["source_sha256"]:
+        data = raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    assert digest(data) == a["source_sha256"]
+    rows = r["results"]
+    assert [(x["id"], x["question"]) for x in rows] == [
+        (c["id"], c["question"]) for c in cases]
+    assert set(a["results"]) == {x["id"] for x in rows}
+    assert sum(x["passed"] for x in rows) == r["passed"]
+    assert r["total"] == len(rows) == 10
+    assert r["accuracy"] == r["passed"] / 10
+    totals = dict(strict=10, required_content=8, correct_tools=10,
+                  retrieval=8, inline_citation=8, refusal=2)
+    assert a["metrics"].keys() == totals.keys()
+    for key, n in totals.items():
+        values = [v[key] for v in a["results"].values() if v[key] is not None]
+        assert len(values) == n
+        assert a["metrics"][key] == dict(passed=sum(values), total=n, rate=sum(values)/n)
+    assert all(a["results"][x["id"]]["strict"] == x["passed"] for x in rows)
+    print(name, r["passed"], digest(data), "exact" if data == raw else "CRLF")
+```

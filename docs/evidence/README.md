@@ -32,6 +32,6 @@
 | S3 一次自我改進（8 分） | [失敗分析與修改](../EVAL.md)及三階段 JSON | 由 Baseline 的 Q3 空白回答追到 Step 7B 改善結果，並說明未通過題目與耗時。 |
 | S4 容器化與 CI（8 分） | [Compose](../../compose.yaml)、[24ae37d 成功紀錄](https://github.com/Tagamano/enterprise-ai-agent/actions/runs/51304132103) | 展示 `docker compose ps -a` 的服務健康狀態、初始化結束碼與兩個模型，再展示 CI 測試摘要。 |
 | S5 文件及治理（4 分） | [啟動與架構](../../README.md)、[治理](../GOVERNANCE.md)、[AI 使用](../AI_USAGE.md)、[貢獻](../../CONTRIBUTIONS.md) | 展示 Mermaid 架構圖、權限、風險及紀錄保存限制。 |
-| S6 發表（10 分） | 影片尚未錄製 | 錄製完整任務 Demo，補上可觀看的影片連結。 |
+| S6 發表（10 分） | [期末展示影片（YouTube）](https://youtu.be/NeYYeyhM7f4) | 觀看完整系統操作與成果，搭配上方截圖核對各項展示。 |
 
 展示時僅用模擬資料，避免露出 Cookie、個資與憑證。

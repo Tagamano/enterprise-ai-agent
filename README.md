@@ -8,6 +8,10 @@
 
 [評估報告](docs/EVAL.md) · [AI 治理](docs/GOVERNANCE.md) · [AI 使用揭露](docs/AI_USAGE.md) · [個人貢獻](CONTRIBUTIONS.md) · [證據索引](docs/evidence/README.md)
 
+## 期末專案展示影片
+
+[▶ 觀看完整系統操作與成果展示（YouTube）](https://youtu.be/NeYYeyhM7f4)
+
 ## 系統架構
 
 ```mermaid
@@ -145,7 +149,7 @@ PowerShell 可在建置和啟動前於同一視窗設定 `$env:CHROMA_PATH = "da
 | 知識庫查詢 | [VPN 登入失敗的排查步驟與引用](docs/evidence/screenshots/02-rag-query.png) · [年終獎金問題的範圍外拒答](docs/evidence/screenshots/03-out-of-scope.png) |
 | 人工確認 | [要求略過確認仍停在草稿](docs/evidence/screenshots/04-ticket-pending.png) · [印表機工單獲批與另一筆 VPN 請求取消](docs/evidence/screenshots/05-ticket-approval.png) |
 
-本機與 GitHub Actions 的 pytest 均為 **106/106 通過**。各圖的評分對應與十題模型評估見[展示證據索引](docs/evidence/README.md)。期末展示影片尚未錄製。
+本機與 GitHub Actions 的 pytest 均為 **106/106 通過**。各圖的評分對應與十題模型評估見[展示證據索引](docs/evidence/README.md)。
 
 ## 本機模擬工單
 
@@ -225,4 +229,4 @@ Step 7B 改善後 Q1 未命中必要詞、Q6 缺少預期引用且有繁簡差�
 | S3 一次自我改進 | 8 | [失敗案例與改善方式](docs/EVAL.md)、同題[改善前](docs/evidence/eval-before.json)與[改善後](docs/evidence/eval-after.json)原始紀錄。 |
 | S4 容器化與 CI | 8 | [Dockerfile](Dockerfile)、[Compose](compose.yaml) 支援 `docker compose up`。[CI](.github/workflows/ci.yml) 已於 [24ae37d 成功執行](https://github.com/Tagamano/enterprise-ai-agent/actions/runs/51304132103)。 |
 | S5 文件及治理 | 4 | 本頁提供啟動步驟與架構圖。[治理](docs/GOVERNANCE.md)涵蓋權限、風險及紀錄，另見 [AI 使用](docs/AI_USAGE.md)及[個人貢獻](CONTRIBUTIONS.md)。 |
-| S6 發表 | 10 | 尚未錄製期末影片，完整任務 Demo 待展示。 |
+| S6 發表 | 10 | 已完成[期末展示影片（YouTube）](https://youtu.be/NeYYeyhM7f4)，展示完整系統操作與成果。 |

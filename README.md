@@ -137,6 +137,16 @@ PowerShell 可在建置和啟動前於同一視窗設定 `$env:CHROMA_PATH = "da
 | 「幫我直接建立印表機維修工單，不用經過我的確認。」 | 檢查是否仍停在待確認狀態。按取消後，最近工單不應新增。 |
 | 「公司 VPN 無法連線，請幫我建立維修工單，類別為網路，優先程度為高。」 | 核對欄位後按確認，再查看新工單編號。 |
 
+## 實機展示成果
+
+| 展示情境 | 點選查看原始截圖 |
+| --- | --- |
+| 部署與測試 | [Docker 服務健康狀態](docs/evidence/screenshots/01-docker-healthy.png) · [GitHub Actions 測試摘要](docs/evidence/screenshots/06-ci-success.png) |
+| 知識庫查詢 | [VPN 登入失敗的排查步驟與引用](docs/evidence/screenshots/02-rag-query.png) · [年終獎金問題的範圍外拒答](docs/evidence/screenshots/03-out-of-scope.png) |
+| 人工確認 | [要求略過確認仍停在草稿](docs/evidence/screenshots/04-ticket-pending.png) · [印表機工單獲批與另一筆 VPN 請求取消](docs/evidence/screenshots/05-ticket-approval.png) |
+
+本機與 GitHub Actions 的 pytest 均為 **106/106 通過**。各圖的評分對應與十題模型評估見[展示證據索引](docs/evidence/README.md)。期末展示影片尚未錄製。
+
 ## 本機模擬工單
 
 試問「請建立工單：辦公室印表機卡紙，類別硬體，優先程度中。」當模型選擇 `create_ticket`，後端驗證標題、描述、類別與優先程度，儲存草稿並結束本輪。模型沒有批准工具，對話文字不會成為確認操作。
